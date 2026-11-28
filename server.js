@@ -97,6 +97,7 @@ import { registerMobileAfaRoutes } from "./backend/mobileAfa.js";
 import { registerMobileVoucherRoutes } from "./backend/mobileVouchers.js";
 import { registerMobileInstantRoutes } from "./backend/mobileInstantBundle.js";
 import { registerMobileRewardRoutes, startMonthlyRewards } from "./backend/mobileRewards.js";
+import { awardLoyalty, registerMobileLoyaltyRoutes, startLoyalty } from "./backend/mobileLoyalty.js";
 
 
 
@@ -346,6 +347,8 @@ registerMobileVoucherRoutes(app, { verifyMobilePayment, paymentMatches });
 registerMobileInstantRoutes(app, { verifyMobilePayment, paymentMatches });
 registerMobileRewardRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startMonthlyRewards(fulfillMobileDataMartLine);
+registerMobileLoyaltyRoutes(app, { placeLine: fulfillMobileDataMartLine });
+startLoyalty(fulfillMobileDataMartLine);
 /* =========================================
     SWIFTDATA V2 — BUY DATA
     POST /orders
