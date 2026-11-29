@@ -1,6 +1,7 @@
 import { getAuth } from "@clerk/express";
 import crypto from "node:crypto";
 import sql from "./db.js";
+import { thumb } from "./mobileProfile.js";
 
 export const REWARD_GB = { 1: 3, 2: 2, 3: 1 };
 
@@ -64,7 +65,7 @@ const shortName = (r) => {
 export async function ranking(month, limit = 200) {
   const { start, end } = monthBounds(month);
   const rows = await sql`
-    SELECT t.clerk_user_id, t.gb, t.last_at, u.first_name, u.last_name, u.full_name
+    SELECT t.clerk_user_id, t.gb, t.last_at, u.first_name, u.last_name, u.full_name, u.photo_url
     FROM (
       SELECT clerk_user_id,
              SUM(NULLIF(substring(size from '[0-9]+(?:[.][0-9]+)?'), '')::numeric) AS gb,
@@ -84,6 +85,7 @@ export async function ranking(month, limit = 200) {
     clerkId: r.clerk_user_id,
     name: shortName(r),
     gb: Number(r.gb),
+    photo: thumb(r.photo_url, 320 ),
   }));
 }
 
@@ -249,10 +251,11 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
         rewardGb: REWARD_GB,
         top: all
           .slice(0, SHOW_LIMIT)
-          .map(({ rank, name, gb, clerkId }) => ({
+          .map(({ rank, name, gb, clerkId, photo }) => ({
             rank,
             name,
             gb,
+            photo,
             isMe: clerkId === userId,
           })),
         me: me
@@ -292,8 +295,10 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
       if (!latest) return res.json({ success: true, month: null, winners: [] });
 
       const rows = await sql`
-        SELECT rank, clerk_user_id, display_name, gb, reward_gb, status
-        FROM monthly_winners WHERE month = ${latest.month} ORDER BY rank`;
+        SELECT w.rank, w.clerk_user_id, w.display_name, w.gb, w.reward_gb, w.status, w.photo_url
+        FROM monthly_winners w
+        LEFT JOIN public.ecodata_users u ON u.clerk_user_id = w.clerk_user_id
+        WHERE w.month = ${latest.month} ORDER BY w.rank`;
 
       return res.json({
         success: true,
@@ -302,6 +307,7 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
         winners: rows.map((r) => ({
           rank: Number(r.rank),
           name: r.display_name,
+          photo: thumb(r.photo_url, 320),
           gb: Number(r.gb),
           rewardGb: Number(r.reward_gb),
           isMe: r.clerk_user_id === userId,
