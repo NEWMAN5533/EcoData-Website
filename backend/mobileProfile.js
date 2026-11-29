@@ -1,6 +1,6 @@
 import { getAuth } from "@clerk/express";
 import multer from "multer";
-import cloudinary from "./cloudinary.js"; // your Cloudinary config file: change the path or name if it differs
+import cloudinary from  "../config/cloudinary.js"; // your Cloudinary config file: change the path or name if it differs
 import sql from "./db.js";
 
 // Avatars are small, so this has its own 8 MB limit (your general upload keeps its 50 MB)
