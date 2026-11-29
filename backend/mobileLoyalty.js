@@ -3,7 +3,7 @@ import sql from "./db.js";
 import crypto from "node:crypto";
 import { Network } from "node:inspector/promises";
 
-export const POINTS_PER_GB = 0.8; // 1GB = 0.4, 2GB = 0.8, and so on
+export const POINTS_PER_GB = 0.5; // 1GB = 0.4, 2GB = 0.8, and so on
 export const GOAL = 1000; // points needed for the loyalty giveaway
 export const REWARD_GB = 10;
 
