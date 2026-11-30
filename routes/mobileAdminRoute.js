@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAdmin } from "../middleware/clerkAuth";
+import { requireAdmin } from "../middleware/clerkAuth.js";
 
 const mobileAdmin = express.Router();
 const BASE = process.env.MOBILE_API_URL;
