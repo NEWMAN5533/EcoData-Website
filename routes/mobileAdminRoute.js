@@ -1,5 +1,5 @@
 import express from "express";
-// import { requireAdmin } from "../middleware/auth.js"; // your dashboard's own admin login check
+import { requireAdmin } from "../middleware/clerkAuth";
 
 const mobileAdmin = express.Router();
 const BASE = process.env.MOBILE_API_URL;
