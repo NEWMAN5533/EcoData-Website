@@ -85,6 +85,7 @@ import adminAccessDashboardRouter from "./routes/adminDashboardRoute.js";
 import adminSellersRouter from "./routes/adminSellersMap.js";
 
 //MOBILE APP IMPORTS
+import mobileAdmin from "./routes/mobileAdminRoute.js";
 import mobileRouter from "./routes/mobileMe.js";
 import { getMobileSellingPrice } from "./services/mobileSellingPrices.js";
 import { submitMobileDataMartOrder } from "./services/mobileProviderFulfillment.js";
@@ -99,6 +100,8 @@ import { registerMobileInstantRoutes } from "./backend/mobileInstantBundle.js";
 import { registerMobileRewardRoutes, startMonthlyRewards } from "./backend/mobileRewards.js";
 import { awardLoyalty, registerMobileLoyaltyRoutes, startLoyalty } from "./backend/mobileLoyalty.js";
 import { registerMobileProfileRoutes } from "./backend/mobileProfile.js";
+import { registerMobileTestimonialRoutes } from "./backend/mobileTestimonials.js";
+import { registerMobileNotificationRoutes, startNotifier } from "./backend/mobileNotifications.js";
 
 
 
@@ -170,6 +173,7 @@ app.get("/api/swiftdata/v2/catalog", async (req, res) => {
 });
 
 app.use("/api/admin", adminRoute);
+app.use("/admin/mobile", mobileAdmin);
 app.use("/api/admin", syncOrderRoute);
 app.use("/api/verify-payment", exclusiveAgentRoute);
 app.use("/api/afa", afaRegisterRouter(verifyPaystack));
@@ -352,6 +356,9 @@ registerMobileLoyaltyRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startLoyalty(fulfillMobileDataMartLine);
 
 registerMobileProfileRoutes(app);
+registerMobileTestimonialRoutes(app);
+registerMobileNotificationRoutes(app);
+startNotifier();
 /* =========================================
     SWIFTDATA V2 — BUY DATA
     POST /orders
