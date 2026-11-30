@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAdmin } from "../middleware/clerkAuth.js";
+
 
 const mobileAdmin = express.Router();
 const BASE = process.env.MOBILE_API_URL;
@@ -25,7 +25,7 @@ async function forward(res, method, path, body) {
 const adminName = (req) => String(req.admin?.name || req.user?.name || "admin"); // however your dashboard names the logged-in admin
 
 // Testimonials
-mobileAdmin.get("/testimonials", requireAdmin, (req, res) =>
+mobileAdmin.get("/testimonials", (req, res) =>
   forward(
     res,
     "GET",
@@ -33,7 +33,7 @@ mobileAdmin.get("/testimonials", requireAdmin, (req, res) =>
   ),
 );
 
-mobileAdmin.post("/testimonials/:id/review", requireAdmin, (req, res) =>
+mobileAdmin.post("/testimonials/:id/review", (req, res) =>
   forward(
     res,
     "POST",
@@ -43,18 +43,18 @@ mobileAdmin.post("/testimonials/:id/review", requireAdmin, (req, res) =>
 );
 
 // Notifications
-mobileAdmin.get("/notifications", requireAdmin, (req, res) =>
+mobileAdmin.get("/notifications", (req, res) =>
   forward(res, "GET", "/api/internal/notifications?limit=50"),
 );
 
-mobileAdmin.post("/notifications", requireAdmin, (req, res) =>
+mobileAdmin.post("/notifications", (req, res) =>
   forward(res, "POST", "/api/internal/notifications", {
     ...req.body,
     by: adminName(req),
   }),
 ); // the admin's name comes from the server, not the browser
 
-mobileAdmin.delete("/notifications/:id", requireAdmin, (req, res) =>
+mobileAdmin.delete("/notifications/:id", (req, res) =>
   forward(
     res,
     "DELETE",
