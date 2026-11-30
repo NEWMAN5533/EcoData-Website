@@ -923,6 +923,50 @@
     aria-live="polite"
   ></div>
 
+
+
+
+  <section id="mobile-testimonials">
+  <h2>App testimonials</h2>
+  <div id="t-tabs">
+    <button type="button" data-status="pending" class="active">Waiting</button>
+    <button type="button" data-status="approved">Live</button>
+    <button type="button" data-status="rejected">Rejected</button>
+  </div>
+  <div id="t-list"></div>
+</section>
+
+<section id="mobile-notifications">
+  <h2>App notifications</h2>
+  <form id="n-form">
+    <label>Send to
+      <select name="audience">
+        <option value="all">Everyone</option>
+        <option value="user">One user (by email)</option>
+      </select>
+    </label>
+    <input name="email" type="email" placeholder="User's email" hidden />
+    <input name="title" maxlength="80" placeholder="Title" required />
+    <textarea name="message" maxlength="400" rows="3" placeholder="Message" required></textarea>
+    <label>Opens
+      <select name="route">
+        <option value="">Just the notification</option>
+        <option value="/buy">Buy Data</option>
+        <option value="/orders">Orders</option>
+        <option value="/airtime">Airtime</option>
+        <option value="/instant">Instant Bundles</option>
+        <option value="/vouchers">Vouchers</option>
+        <option value="/afa">AFA</option>
+        <option value="/profile">Profile</option>
+        <option value="/testimonial">Share a testimonial</option>
+      </select>
+    </label>
+    <button type="submit">Send</button>
+    <p id="n-result"></p>
+  </form>
+  <h3>Sent</h3>
+  <div id="n-list"></div>
+</section>
 </div>
 
 
