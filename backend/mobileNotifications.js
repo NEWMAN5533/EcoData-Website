@@ -1,0 +1,371 @@
+import { getAuth } from "@clerk/express";
+import crypto from "node:crypto";
+import sql from "./db.js";
+
+// Automatic notices only start from this moment, so old orders and members do not flood anyone
+const AUTO_START = "2026-11-30T00:00:00Z";
+
+// The screens a notification may open
+export const ALLOWED_ROUTES = new Set([
+  "/",
+  "/orders",
+  "/buy",
+  "/airtime",
+  "/afa",
+  "/verify",
+  "/vouchers",
+  "/instant",
+  "/profile",
+  "/notifications",
+  "/manual",
+  "/terms",
+  "/help",
+  "/testimonial",
+]);
+const TYPES = new Set([
+  "order",
+  "airtime",
+  "afa",
+  "verify",
+  "voucher",
+  "promo",
+  "system",
+]);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// ---- The automatic messages: edit the words here ----
+const NAMES = { mtn: "MTN", telecel: "Telecel", airteltigo: "AirtelTigo" };
+const maskPhone = (p) => `${String(p).slice(0, 3)}•••${String(p).slice(-4)}`;
+
+const TEMPLATES = {
+  delivered: (o) => ({
+    type: "order",
+    title: "Order delivered",
+    body: `Your ${o.size} ${o.network} bundle was delivered to ${maskPhone(o.phone)}. Thank you for choosing EcoData!`,
+    route: "/orders",
+  }),
+  reward: (o) => ({
+    type: "promo",
+    title: "Your free data arrived",
+    body: `Your free ${o.size} reward was delivered to ${maskPhone(o.phone)}. Enjoy!`,
+    route: "/orders",
+  }),
+  welcome: (u) => ({
+    type: "system",
+    title: `Welcome to EcoData${u.name ? `, ${u.name}` : ""}!`,
+    body: "Your account is ready. Tap the green + to buy data, or open the menu for airtime, AFA, vouchers and more.",
+    route: "/buy",
+  }),
+};
+
+// Saves a batch of notices. A notice whose key already exists is skipped.
+async function insertNotices(rows) {
+  if (!rows.length) return;
+  await sql`
+    INSERT INTO notifications (clerk_user_id, type, title, body, route, dedupe_key, created_by, created_at)
+    SELECT * FROM unnest(
+      ${rows.map((r) => r.userId)}::text[],
+      ${rows.map((r) => r.type)}::text[],
+      ${rows.map((r) => r.title)}::text[],
+      ${rows.map((r) => r.body)}::text[],
+      ${rows.map((r) => r.route)}::text[],
+      ${rows.map((r) => r.key)}::text[],
+      ${rows.map(() => "system")}::text[],
+      ${rows.map((r) => r.at)}::timestamptz[]
+    )
+    ON CONFLICT (dedupe_key) DO NOTHING`;
+}
+
+let lastRun = 0;
+let busy = false;
+
+// Creates the automatic notices that are due. At most once every 15 seconds.
+export async function runNotifier({ force = false } = {}) {
+  if (busy || (!force && Date.now() - lastRun < 15_000)) return;
+  busy = true;
+  try {
+    // 1. Orders that were delivered
+    const delivered = await sql`
+      SELECT o.id, o.clerk_user_id, o.network, o.size, o.phone, o.source,
+             COALESCE(o.delivered_at, o.updated_at, o.created_at) AS delivered_time
+      FROM orders o
+      WHERE o.status = 'delivered'
+        AND COALESCE(o.delivered_at, o.updated_at, o.created_at) >= ${AUTO_START}::timestamptz
+        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedupe_key = 'order-delivered:' || o.id::text)
+      ORDER BY delivered_time
+      LIMIT 200`;
+
+    await insertNotices(
+      delivered.map((o) => {
+        const make =
+          o.source === "reward" ? TEMPLATES.reward : TEMPLATES.delivered;
+        const t = make({
+          size: o.size,
+          network: NAMES[o.network] ?? o.network,
+          phone: o.phone,
+        });
+        return {
+          userId: o.clerk_user_id,
+          ...t,
+          key: `order-delivered:${o.id}`,
+          at: new Date(o.delivered_time).toISOString(),
+        };
+      }),
+    );
+
+    // 2. New members
+    const members = await sql`
+      SELECT u.clerk_user_id, u.first_name, u.full_name, u.created_at
+      FROM public.ecodata_users u
+      WHERE u.created_at >= ${AUTO_START}::timestamptz
+        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.dedupe_key = 'welcome:' || u.clerk_user_id)
+      ORDER BY u.created_at
+      LIMIT 200`;
+
+    await insertNotices(
+      members.map((u) => {
+        const name = String(
+          u.first_name || String(u.full_name || "").split(" ")[0] || "",
+        ).trim();
+        const t = TEMPLATES.welcome({ name });
+        return {
+          userId: u.clerk_user_id,
+          ...t,
+          key: `welcome:${u.clerk_user_id}`,
+          at: new Date(u.created_at).toISOString(),
+        };
+      }),
+    );
+  } finally {
+    lastRun = Date.now();
+    busy = false;
+  }
+}
+
+// PIECE 2: the admin helper goes here
+// Only your dashboard's server may call the admin routes: the request must carry the secret
+const adminOk = (req) => {
+  const secret = Buffer.from(process.env.CRON_SECRET || "");
+  const sent = Buffer.from(String(req.headers["x-cron-secret"] || ""));
+  return (
+    secret.length > 0 &&
+    secret.length === sent.length &&
+    crypto.timingSafeEqual(secret, sent)
+  );
+};
+
+// Also creates the automatic notices every 2 minutes, so they exist even when nobody has the app open
+export function startNotifier() {
+  const tick = () =>
+    runNotifier({ force: true }).catch((e) =>
+      console.error("[notifications] run failed:", e.message),
+    );
+  setTimeout(tick, 20_000);
+  setInterval(tick, 2 * 60_000);
+}
+
+export function registerMobileNotificationRoutes(app) {
+  // The user's notifications: their own, plus announcements made since they joined
+  app.get("/api/mobile/notifications", async (req, res) => {
+    try {
+      const { userId } = getAuth(req);
+      if (!userId)
+        return res
+          .status(401)
+          .json({ success: false, message: "Please sign in to continue." });
+
+      // New automatic notices are created first. This never holds the screen up for more than 3 seconds.
+      await Promise.race([
+        runNotifier().catch((e) =>
+          console.error("[notifications] run failed:", e.message),
+        ),
+        new Promise((r) => setTimeout(r, 3000)),
+      ]);
+
+      const rows = await sql`
+        SELECT n.id, n.type, n.title, n.body, n.route, n.created_at, (r.notification_id IS NOT NULL) AS read
+        FROM notifications n
+        JOIN public.ecodata_users me ON me.clerk_user_id = ${userId}
+        LEFT JOIN notification_reads r ON r.notification_id = n.id AND r.clerk_user_id = ${userId}
+        WHERE n.clerk_user_id = ${userId} OR (n.clerk_user_id IS NULL AND n.created_at >= me.created_at)
+        ORDER BY n.created_at DESC
+        LIMIT 50`;
+
+      return res.json({
+        success: true,
+        items: rows.map((r) => ({
+          id: String(r.id),
+          type: TYPES.has(r.type) ? r.type : "system",
+          title: r.title,
+          body: r.body,
+          route: ALLOWED_ROUTES.has(r.route) ? r.route : undefined,
+          createdAt: new Date(r.created_at).getTime(),
+          read: !!r.read,
+        })),
+      });
+    } catch (error) {
+      console.error("[EcoData mobile notifications]", error.message);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load your notifications right now.",
+      });
+    }
+  });
+
+  // Mark some, or all, as read: body { "ids": ["..."] } or { "all": true }
+  app.post("/api/mobile/notifications/read", async (req, res) => {
+    try {
+      const { userId } = getAuth(req);
+      if (!userId)
+        return res
+          .status(401)
+          .json({ success: false, message: "Please sign in to continue." });
+
+      if (req.body?.all === true) {
+        await sql`
+          INSERT INTO notification_reads (clerk_user_id, notification_id)
+          SELECT ${userId}::text, n.id
+          FROM notifications n
+          JOIN public.ecodata_users me ON me.clerk_user_id = ${userId}
+          WHERE (n.clerk_user_id = ${userId} OR (n.clerk_user_id IS NULL AND n.created_at >= me.created_at))
+            AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.clerk_user_id = ${userId})
+          ORDER BY n.created_at DESC
+          LIMIT 200
+          ON CONFLICT DO NOTHING`;
+      } else {
+        const ids = Array.isArray(req.body?.ids)
+          ? req.body.ids
+              .filter((x) => typeof x === "string" && UUID.test(x))
+              .slice(0, 100)
+          : [];
+        if (ids.length) {
+          await sql`
+            INSERT INTO notification_reads (clerk_user_id, notification_id)
+            SELECT ${userId}::text, n.id
+            FROM notifications n
+            JOIN public.ecodata_users me ON me.clerk_user_id = ${userId}
+            WHERE n.id = ANY(${ids}::uuid[])
+              AND (n.clerk_user_id = ${userId} OR (n.clerk_user_id IS NULL AND n.created_at >= me.created_at))
+            ON CONFLICT DO NOTHING`;
+        }
+      }
+      return res.json({ success: true });
+    } catch (error) {
+      console.error("[EcoData mobile notifications read]", error.message);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to update your notifications right now.",
+      });
+    }
+  });
+
+  // PIECE 2: the admin routes go here
+  // Send an announcement. { audience: "all" } reaches every user, { audience: "user", email } reaches one.
+  app.post("/api/internal/notifications", async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ success: false });
+    try {
+      const title = String(req.body?.title || "").trim();
+      const body = String(req.body?.body || "").trim();
+      if (title.length < 3 || title.length > 80)
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "The title needs 3 to 80 characters.",
+          });
+      if (body.length < 3 || body.length > 400)
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "The message needs 3 to 400 characters.",
+          });
+
+      const route = req.body?.route ? String(req.body.route) : null;
+      if (route && !ALLOWED_ROUTES.has(route))
+        return res
+          .status(400)
+          .json({ success: false, message: "That screen is not available." });
+
+      const type = TYPES.has(req.body?.type) ? req.body.type : "system";
+      const by = String(req.body?.by || "admin").slice(0, 60);
+
+      let target = null; // empty = everyone
+      if (req.body?.audience === "user") {
+        const email = String(req.body?.email || "")
+          .trim()
+          .toLowerCase();
+        const [u] =
+          await sql`SELECT clerk_user_id FROM public.ecodata_users WHERE lower(email) = ${email} LIMIT 1`;
+        if (!u)
+          return res
+            .status(404)
+            .json({ success: false, message: "No user has that email." });
+        target = u.clerk_user_id;
+      }
+
+      const [row] = await sql`
+        INSERT INTO notifications (clerk_user_id, type, title, body, route, created_by)
+        VALUES (${target}, ${type}, ${title}, ${body}, ${route}, ${by})
+        RETURNING id`;
+      return res.json({ success: true, id: String(row.id) });
+    } catch (error) {
+      console.error("[notifications] send failed:", error.message);
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not send the notification." });
+    }
+  });
+
+  // What admins sent, with how many people have read each
+  app.get("/api/internal/notifications", async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ success: false });
+    try {
+      const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+      const [rows, total] = await Promise.all([
+        sql`
+          SELECT n.id, n.type, n.title, n.body, n.route, n.created_at, n.created_by, n.clerk_user_id, u.email,
+                 (SELECT COUNT(*)::int FROM notification_reads r WHERE r.notification_id = n.id) AS reads
+          FROM notifications n
+          LEFT JOIN public.ecodata_users u ON u.clerk_user_id = n.clerk_user_id
+          WHERE n.created_by <> 'system'
+          ORDER BY n.created_at DESC
+          LIMIT ${limit}`,
+        sql`SELECT COUNT(*)::int AS n FROM public.ecodata_users`,
+      ]);
+
+      return res.json({
+        success: true,
+        totalUsers: total[0]?.n ?? 0,
+        items: rows.map((r) => ({
+          id: String(r.id),
+          type: r.type,
+          title: r.title,
+          body: r.body,
+          route: r.route,
+          by: r.created_by,
+          audience: r.clerk_user_id ? r.email || "One user" : "Everyone",
+          reads: Number(r.reads),
+          at: new Date(r.created_at).getTime(),
+        })),
+      });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  });
+
+  // Take one down (an admin's own notices only, never the automatic ones)
+  app.delete("/api/internal/notifications/:id", async (req, res) => {
+    if (!adminOk(req)) return res.status(401).json({ success: false });
+    try {
+      const id = String(req.params.id || "");
+      if (!UUID.test(id))
+        return res.status(400).json({ success: false, message: "Invalid id." });
+      const r =
+        await sql`DELETE FROM notifications WHERE id = ${id} AND created_by <> 'system' RETURNING id`;
+      return res.status(r.length ? 200 : 404).json({ success: r.length > 0 });
+    } catch (error) {
+      return res.status(500).json({ success: false, message: error.message });
+    }
+  });
+}
