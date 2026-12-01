@@ -85,7 +85,17 @@ export function registerMobileProfileRoutes(app) {
           ],
         });
 
-        await sql`UPDATE public.ecodata_users SET photo_url = ${r.secure_url}, updated_at = NOW() WHERE clerk_user_id = ${userId}`;
+        const saved =
+          await sql`UPDATE public.ecodata_users SET photo_url = ${r.secure_url}, updated_at = NOW() WHERE clerk_user_id = ${userId}
+          RETURNING photo_url`;
+          if(!saved.length){ 
+            console.error("[EcoData mobile photo] no user row for", userId);
+            return res.status(409).json({
+              success: false,
+              message: "Your account is still set up. Please try again in moment."
+            });
+          }
+        
         return res.json({ success: true, photoUrl: r.secure_url });
       } catch (error) {
         console.error("[EcoData mobile profile photo]", error.message);
@@ -97,6 +107,22 @@ export function registerMobileProfileRoutes(app) {
           });
       }
     });
+  });
+
+
+  // The saved photo. The app asks for this on start, so it never depends on another route sending it.
+  app.get("/api/mobile/profile/photo", async (req, res) => {
+    try {
+      const { userId } = getAuth(req);
+      if (!userId) return res.status(401).json({ success: false, message: "Please sign in to continue." });
+
+      const [u] = await sql`SELECT photo_url FROM public.ecodata_users WHERE clerk_user_id = ${userId} LIMIT 1`;
+      res.set("Cache-Control", "no-store");
+      return res.json({ success: true, photoUrl: u?.photo_url || null });
+    } catch (error) {
+      console.error("[EcoData mobile profile photo read]", error.message);
+      return res.status(500).json({ success: false, message: "Unable to load your photo right now." });
+    }
   });
 
   // Remove it
