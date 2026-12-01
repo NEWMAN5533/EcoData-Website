@@ -668,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================
 
   const savedMode = localStorage.removeItem(STORAGE_KEY);
-  const saveMode = PACKAGE_MAP[savedMode] ? savedMode : "express";
+  const saveMode = PACKAGE_MAP[savedMode] ? savedMode : "normal";
 
   const activeOption = document.querySelector(
     `.eco-offer-option[data-mode="${saveMode}"]`,
@@ -1242,10 +1242,10 @@ document.addEventListener("DOMContentLoaded", () => {
 // === PAYSTACK PAYMENT (Firebase version) ===
 
 async function payWithPaystack(bundle, recipient) {
-   if(bundle.network?.toLowerCase() === "mtn" || bundle.network?.toLowerCase() === "yello") {
-     showSnackBar("📱 MTN ORDER PAUSED, MTNUP2U GHANA IS UNDER EMERGENCY MAINTENANCE. TRY AGAIN LATER ON 1ST DECEMBER",   "warning", 10000);
-  return;
-  }
+ //  if(bundle.network?.toLowerCase() === "mtn" || bundle.network?.toLowerCase() === "yello") {
+//     showSnackBar("📱 MTN ORDER PAUSED, MTNUP2U GHANA IS UNDER EMERGENCY MAINTENANCE. TRY AGAIN LATER ON 1ST DECEMBER",   "warning", 10000);
+//  return;
+//  }
 
   const normalizedNetwork = String(bundle.network || "")
     .trim()
