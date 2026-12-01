@@ -13157,6 +13157,377 @@ body.dark-mode
 
 
 
+/* =========================================
+   ECODATA ADMIN
+   Testimonials & Notifications
+   Uses existing --admin-* theme variables
+========================================= */
+
+#mobile-testimonials,
+#mobile-notifications {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(18px, 3vw, 28px);
+  margin: 0 0 24px;
+
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius, 14px);
+  box-shadow: var(--admin-shadow);
+}
+
+/* Section headings */
+#mobile-testimonials h2,
+#mobile-notifications h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  margin: 0 0 22px;
+  color: var(--admin-text);
+  font-size: clamp(20px, 2.5vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.3;
+}
+
+#mobile-testimonials h2::before,
+#mobile-notifications h2::before {
+  content: "";
+  flex: 0 0 4px;
+  width: 4px;
+  height: 25px;
+  border-radius: 10px;
+  background: var(--bar-span);
+}
+
+#mobile-notifications h3 {
+  margin: 30px 0 15px;
+  padding-top: 22px;
+
+  color: var(--admin-text);
+  border-top: 1px solid var(--admin-border);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* =========================================
+   TESTIMONIAL TABS
+========================================= */
+
+#t-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  margin-bottom: 22px;
+
+  background: var(--admin-surface-soft);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-small-radius, 9px);
+}
+
+#t-tabs button {
+  flex: 1 1 100px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 14px;
+
+  color: var(--admin-text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#t-tabs button.active {
+  color: var(--admin-text-dark);
+  background: var(--admin-button-bg, #2c2c2c);
+  border-color: var(--admin-button-bg, #2c2c2c);
+  box-shadow: var(--admin-shadow);
+}
+
+#t-tabs button:focus-visible,
+#n-form button:focus-visible {
+  outline: 2px solid var(--bar-span);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  #t-tabs button:not(.active):hover {
+    color: var(--admin-text);
+    background: var(--admin-hover);
+  }
+}
+
+/* =========================================
+   TESTIMONIALS & SENT NOTIFICATIONS
+========================================= */
+
+#t-list,
+#n-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+#t-list > *,
+#n-list > * {
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+#t-list > div,
+#n-list > div {
+  padding: 17px;
+
+  color: var(--admin-text);
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius, 14px);
+
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+@media (hover: hover) {
+  #t-list > div:hover,
+  #n-list > div:hover {
+    background: var(--admin-surface-soft);
+    border-color: var(--admin-border-strong);
+  }
+}
+
+#t-list p,
+#n-list p {
+  color: var(--admin-text-secondary);
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+#t-list strong,
+#n-list strong {
+  color: var(--admin-text);
+  font-weight: 750;
+}
+
+/* =========================================
+   NOTIFICATION FORM
+========================================= */
+
+#n-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+
+  background: var(--admin-surface-soft);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius, 14px);
+}
+
+#n-form label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+
+  min-width: 0;
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Inputs, dropdowns and message box */
+#n-form input,
+#n-form select,
+#n-form textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 14px;
+
+  color: var(--admin-text);
+  background: var(--admin-input, var(--admin-surface));
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-small-radius, 9px);
+  outline: none;
+
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#n-form input,
+#n-form select {
+  min-height: 44px;
+}
+
+#n-form select {
+  cursor: pointer;
+}
+
+#n-form textarea {
+  min-height: 105px;
+  resize: vertical;
+  grid-column: 1 / -1;
+}
+
+#n-form input::placeholder,
+#n-form textarea::placeholder {
+  color: var(--admin-text-muted);
+  opacity: 0.85;
+}
+
+#n-form input:focus,
+#n-form select:focus,
+#n-form textarea:focus {
+  background: var(--admin-input-focus, var(--admin-surface));
+  border-color: var(--bar-span);
+  box-shadow: 0 0 0 3px rgba(0, 128, 107, 0.1);
+}
+
+#n-form input[hidden] {
+  display: none !important;
+}
+
+/* Send button */
+#n-form button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 20px;
+  box-sizing: border-box;
+
+  color: var(--admin-text-dark);
+  background: var(--admin-button-bg, #2c2c2c);
+  border: 1px solid var(--admin-button-bg, #2c2c2c);
+  border-radius: var(--admin-small-radius, 9px);
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+@media (hover: hover) {
+  #n-form button[type="submit"]:hover {
+    background: var(--admin-button-scd-bg, #3b3b3b);
+  }
+}
+
+#n-form button[type="submit"]:active {
+  transform: scale(0.985);
+}
+
+/* Form feedback */
+#n-result {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+
+  color: var(--admin-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   DARK THEME
+   Your :root.admin-dark variables apply here
+========================================= */
+
+:root.admin-dark #mobile-testimonials,
+:root.admin-dark #mobile-notifications {
+  box-shadow: var(--admin-shadow-md, 0 8px 25px rgba(0, 0, 0, 0.3));
+}
+
+:root.admin-dark #t-tabs button.active {
+  color: var(--admin-text-dark, #2c2c2c);
+  background: var(--admin-button-bg, #cccccc);
+  border-color: var(--admin-button-bg, #cccccc);
+}
+
+:root.admin-dark #n-form input,
+:root.admin-dark #n-form select,
+:root.admin-dark #n-form textarea {
+  color-scheme: dark;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 600px) {
+  #mobile-testimonials,
+  #mobile-notifications {
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+
+  #n-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 15px;
+  }
+
+  #n-form textarea,
+  #n-result {
+    grid-column: 1;
+  }
+
+  #t-tabs {
+    gap: 4px;
+  }
+
+  #t-tabs button {
+    flex-basis: 75px;
+    padding: 10px 7px;
+    font-size: 12px;
+  }
+
+  #t-list > div,
+  #n-list > div {
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mobile-testimonials *,
+  #mobile-notifications * {
+    transition: none !important;
+  }
+}
+
+
 /* =========================================================
    MOBILE
    ========================================================= */
