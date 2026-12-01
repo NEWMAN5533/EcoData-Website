@@ -13178,6 +13178,11 @@ body.dark-mode
   box-shadow: var(--admin-shadow);
 }
 
+
+#mobile-testimonials{
+  margin-top: 24px !important;
+}
+
 /* Section headings */
 #mobile-testimonials h2,
 #mobile-notifications h2 {
