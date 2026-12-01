@@ -2,14 +2,13 @@ import express from "express";
 
 
 const mobileAdmin = express.Router();
-const BASE = process.env.MOBILE_API_URL;
-const SECRET = process.env.MOBILE_ADMIN_SECRET;
+const BASE = process.env.ECO_BASE_URL;
 
 async function forward(res, method, path, body) {
   try {
     const r = await fetch(`${BASE}${path}`, {
       method,
-      headers: { "x-cron-secret": SECRET, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(15_000),
     });
