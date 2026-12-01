@@ -1477,7 +1477,6 @@ const API = "/admin/mobile";
 // If your dashboard sends a token instead of a cookie, add its header here
 async function adminFetch(path, options = {}) {
   const res = await fetch(API + path, {
-    credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     ...options,
   });
