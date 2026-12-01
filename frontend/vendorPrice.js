@@ -1,9 +1,9 @@
 export const VENDOR_BUNDLES = [
-  { volume: 1, vendorPrice: 4 },
-  { volume: 2, vendorPrice: 8.50 },
+  { volume: 1, vendorPrice: 4.00 },
+  { volume: 2, vendorPrice: 8.00 },
   { volume: 3, vendorPrice: 12.50 },
-  { volume: 4, vendorPrice: 16 },
-  { volume: 5, vendorPrice: 20 },
+  { volume: 4, vendorPrice: 16.00 },
+  { volume: 5, vendorPrice: 20.00 },
   { volume: 6, vendorPrice: 23.50 },
   { volume: 7, vendorPrice: 33.50 },
   { volume: 8, vendorPrice: 32.00 },
