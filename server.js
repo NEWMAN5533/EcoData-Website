@@ -2286,6 +2286,62 @@ app.get("/api/mobile/stats", async (req, res) => {
 
 
 
+
+// ================================
+// AUTO RECONCILIATION ON SIGN-IN
+//=================================
+app.post("/api/mobile/checkout/reconcile", async (req, res) => {
+  try {
+    const { userId } = getAuth(req);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Please sign in to continue.",
+      });
+    }
+
+    const rows = await sql`
+      SELECT reference, amount
+      FROM public.checkouts
+      WHERE clerk_user_id = ${userId}
+        AND status = 'pending'
+        AND kind = 'data'
+        AND created_at > NOW() - INTERVAL '24 hours'
+      ORDER BY created_at DESC
+      LIMIT 5
+    `;
+
+    const results = [];
+
+  for (const row of rows) {
+      try {
+        const tx = await verifyMobilePayment(row.reference);
+        if (paymentMatches(row, tx)) {
+          const r = await fulfillMobileCheckout(row.reference, userId, Math.round(Number(tx.amount)));
+          results.push({ reference: row.reference, status: r.status });
+        }
+      } catch (e) {
+        console.error("[mobile reconcile]", row.reference, e.message);
+      }
+    }
+
+    return res.json({
+      success: true,
+      checked: rows.length,
+      results,
+    });
+  } catch (error) {
+    console.error("Mobile reconcile failed:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to reconcile right now.",
+    });
+  }
+});
+
+
 // Frontend fallback
 app.use((req, res) => {
   res.sendFile(path.join(__dirname, "frontend", "index.html"));
