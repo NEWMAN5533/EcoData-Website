@@ -33,8 +33,8 @@ const API_BASE = (() => {
 //=========================
 // LEADERBOARD START DATE
 //=========================
-const LEADERBOARD_START = new Date("2026-11-01");
-const LEADERBOARD_ENDS = new Date("2026-11-30T23:59:59");
+const LEADERBOARD_START = new Date("2026-12-01");
+const LEADERBOARD_ENDS = new Date("2026-12-31T23:59:59");
 
 const leaderboardStartText = LEADERBOARD_START.toLocaleDateString("en-US", {
   month: "short",
@@ -4862,11 +4862,11 @@ function updateWinnerCelebration(winners) {
 // ACTUAL GIVEAWAY DATES
 //========================================
 
-const GIVEAWAY_END_DATE = new Date("2026-11-30T23:59:59");
+const GIVEAWAY_END_DATE = new Date("2026-12-31T23:59:59");
 
-const CELEBRATION_START = new Date("2026-12-01T00:00:00");
+const CELEBRATION_START = new Date("2027-01-01T00:00:00");
 
-const CELEBRATION_END = new Date("2026-12-01T23:59:59");
+const CELEBRATION_END = new Date("2027-01-01T23:59:59");
 
 //========================================
 // GIVEAWAY CELEBRATION DATE
