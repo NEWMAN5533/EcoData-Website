@@ -1157,3 +1157,751 @@ font-family: var(--font-family);
   }
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* ==========================================
+   ECODATA APP DOWNLOAD SECTION
+========================================== */
+
+:root{
+   --eco-app-yellow: #ffcc00;
+  --eco-app-ink: var(--text-cl-2);
+  --eco-app-muted: var(--text-muted);
+  --eco-app-bg: var(--admin-surface, #ffffff);
+  --eco-app-border: var(--admin-border, rgba(0, 0, 0, 0.08));
+}
+
+
+:root.dark-mode{
+  --eco-app-yellow: var(--afa-surface);
+  --eco-app-ink: var(--text-cl-2);
+  --eco-app-muted: var(-);
+  --eco-app-bg: var(--admin-surface, #262626);
+  --eco-app-border: var(--admin-border, rgba(0, 0, 0, 0.08));
+}
+
+
+.eco-app-download {
+  
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 76px) clamp(18px, 5vw, 60px);
+  margin: 30px 0;
+
+  color: var(--eco-app-ink);
+  background: var(--eco-app-bg);
+  border: 1px solid var(--afa-border);
+  border-radius: 22px;
+  box-shadow: var(--admin-shadow, 0 2px 6px rgba(0, 0, 0, 0.05));
+}
+
+
+
+.eco-app-download *,
+.eco-app-download *::before,
+.eco-app-download *::after {
+  box-sizing: border-box;
+}
+
+.eco-app-download__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  align-items: center;
+  gap: clamp(30px, 6vw, 75px);
+
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Text content */
+.eco-app-download__content {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.eco-app-download__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  margin-bottom: 22px;
+
+  color: var(--text-muted);
+  background: var(--eco-app-bg);
+  border: 1px solid var(--eco-app-border);
+  border-radius: 999px;
+
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.eco-app-download__live-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: #3f4140;
+  box-shadow: 0 0 0 4px rgba(22, 131, 74, 0.12);
+}
+
+.eco-app-download__content h2 {
+  max-width: 600px;
+  margin: 0;
+
+  color: var(--afa-muted);
+  font-size: clamp(32px, 4.4vw, 56px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -2px;
+}
+
+.dark-mode .eco-app-download__content h2 {
+  color: var(--button-text)
+}
+
+.eco-app-download__content h2 span {
+  display: block;
+  margin-top: 5px;
+  color: #b38b00;
+}
+
+.eco-app-download__description {
+  max-width: 510px;
+  margin: 22px 0;
+
+  color: var(--eco-app-muted);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+/* Benefits */
+.eco-app-download__features {
+  display: grid;
+  gap: 13px;
+  margin: 24px 0 30px;
+}
+
+.eco-app-download__feature {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+
+  color: var(--afa-muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.eco-app-download__feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+
+  color: var(afa-muted);
+  background: var(--afa-surface);
+  border-radius: 50%;
+
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.dark-mode .eco-app-download__feature-icon {
+  color: var(--text-faint);
+}
+
+
+/* Download action */
+.eco-app-download__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 17px;
+}
+
+.eco-app-download__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+
+  min-height: 62px;
+  padding: 12px 20px;
+
+  color: #ffffff;
+  background: #191919;
+  border: 1px solid #191919;
+  border-radius: 13px;
+
+  text-decoration: none;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
+}
+
+.eco-app-download__button > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.eco-app-download__button strong {
+  font-size: 13px;
+  font-weight: 850;
+}
+
+.eco-app-download__button small {
+  color: var(--text-);
+  font-size: 11px;
+}
+
+.eco-app-download__button:focus-visible {
+  outline: 3px solid var(--eco-app-yellow);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .eco-app-download__button:hover {
+    color: #191919;
+    background: var(--eco-app-yellow);
+    border-color: var(--eco-app-yellow);
+    box-shadow: 0 10px 40px #393000 !important;
+    transform: translateY(-2px);
+  }
+
+  .eco-app-download__button:hover small {
+    color: #393000;
+  }
+}
+
+.eco-app-download__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  color: var(--eco-app-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.eco-app-download__note > span {
+  color: #16834a;
+  font-size: 8px;
+}
+
+/* ==========================================
+   PHONE PREVIEW
+========================================== */
+
+.eco-app-download__visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  min-height: 440px;
+  padding: 25px 0;
+  overflow: hidden;
+}
+
+.eco-app-tick{
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  right: 50%;
+  transform: translateX(-50%);
+  background: #191919;
+  display: flex;
+  width: 6rem;
+  height: 1.2rem;
+  border-end-end-radius: 12px;
+  border-end-start-radius: 12px;
+  rotate: -2deg;
+  z-index: 2;
+}
+
+.image-bg-picker{
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  justify-items: center;
+
+}
+
+.image-bg-picker img{
+
+  width: 100%;
+  height: 475px;
+  object-fit: cover;
+}
+
+.eco-app-download__glow {
+  position: absolute;
+  width: min(100%, 370px);
+  aspect-ratio: 1;
+
+  background: radial-gradient(
+    circle,
+    rgba(255, 204, 0, 0.23) 0%,
+    rgba(255, 204, 0, 0.09) 48%,
+    transparent 72%
+  );
+  border-radius: 50%;
+}
+
+/* Simulated phone */
+.eco-app-download__phone {
+  position: relative;
+  z-index: 1;
+
+  width: min(100%, 250px);
+  min-height: 455px !important;
+
+  color: #191919;
+  background: #ffffff;
+  border: 7px solid #202020;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.1);
+
+  transform: rotate(-3deg);
+  transition: transform 0.3s ease;
+  overflow:hidden;
+}
+
+.dark-mode .eco-app-download__phone {
+  background: #ffffff;
+  border: 7px solid #35886c;
+}
+
+.eco-app-download__phone-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-top: 1.4rem;
+  padding: 1px;;
+
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.eco-app-download__phone-dot {
+  width: 8px;
+  height: 8px;
+  background: #16834a;
+  border-radius: 50%;
+}
+
+.eco-app-download__phone-welcome {
+  padding: 20px 0 17px;
+}
+
+.eco-app-download__phone-welcome small {
+  color: #8a6b00;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 1px;
+}
+
+.eco-app-download__phone-welcome h3 {
+  margin: 8px 0 0;
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: -0.7px;
+}
+
+.eco-app-download__phone-card {
+  padding: 16px;
+  background: #f5f4f7;
+  border-radius: 15px;
+}
+
+
+.dark-mode .eco-app-download__phone-card {
+  background: #e6e6e6 !important;
+}
+
+
+.eco-app-download__phone-card > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.8px;
+}
+
+.eco-app-download__phone-card > strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.eco-app-download__phone-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-top: 18px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(25, 25, 25, 0.15);
+
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.eco-app-download__phone-action span {
+  font-size: 18px;
+}
+
+.eco-app-download__phone-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  white-space: nowrap;
+  margin-top: 17px;
+}
+
+.eco-app-download__phone-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-width: 0;
+  min-height: 61px;
+  padding: 6px 2px;
+
+  background: #f6f6f6;
+  border: 1px solid #eeeeee;
+  border-radius: 10px;
+}
+
+.eco-app-download__phone-grid > div > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eco-app-download__phone-grid small {
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.eco-app-download__phone-bottom {
+  display: none;
+  justify-content: space-between;
+  gap: 4px;
+
+  position: fixed;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  padding: 13px;
+  border-top: 1px solid #eeeeee;
+
+  font-size: 8px;
+  font-weight: 700;
+}
+
+/* Floating feature cards */
+.eco-app-download__floating {
+  position: absolute;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  max-width: calc(100% - 10px);
+  padding: 8px 14px;
+
+  color: #191919;
+  background: #ffffff;
+  border: 1px solid #d46f1b;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.eco-app-download__floating--top {
+  top: 22px;
+  right: -8px;
+}
+
+.eco-app-download__floating--bottom {
+  bottom: 20px;
+  left: -12px;
+}
+
+.eco-app-download__floating-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+
+  background: var(--eco-app-yellow);
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.eco-app-download__check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+
+  color: #ffffff;
+  background: #16834a;
+  border-radius: 50%;
+  font-weight: 900;
+}
+
+.eco-app-download__floating > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eco-app-download__floating strong {
+  font-size: 10px;
+  font-weight: 850;
+}
+
+.eco-app-download__floating small {
+  color: #777777;
+  font-size: 9px;
+}
+
+/* ==========================================
+   DARK MODE
+   Activates with html.dark-mode
+========================================== */
+
+:root.dark-mode .eco-app-download {
+ 
+  --eco-app-bg: var(--admin-surface, #202020);
+  --eco-app-border: var(--admin-border, #2c2c2c);
+}
+
+:root.dark-mode .eco-app-download__eyebrow {
+  background: var(--admin-surface-soft, #202020);
+}
+
+
+
+:root.dark-mode .eco-app-download__button {
+  color: #eee9e9;
+  background: var(--eco-app-yellow);
+  border-color: var(--afa-border);
+}
+
+:root.dark-mode .eco-app-download__button small {
+  color: #bebba5;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 850px) {
+  .eco-app-download__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+  }
+
+  .eco-app-download__content {
+    max-width: 650px;
+  }
+
+  .eco-app-download__visual {
+    min-height: 445px;
+  }
+
+  .eco-app-download__floating--top {
+    right: max(0px, calc(50% - 190px));
+  }
+
+  .eco-app-download__floating--bottom {
+    left: max(0px, calc(50% - 190px));
+  }
+}
+
+@media (max-width: 480px) {
+  .eco-app-download {
+    padding: 25px 18px;
+    border-radius: 20px;
+  }
+
+  .eco-app-download__content h2 {
+    font-size: clamp(31px, 9vw, 43px);
+    letter-spacing: -1.4px;
+  }
+
+  .eco-app-download__description {
+    font-size: 13px;
+  }
+
+  .eco-app-download__actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .eco-app-download__button {
+    width: 100%;
+  }
+
+  .eco-app-download__visual {
+    min-height: 425px;
+  }
+
+  .eco-app-download__phone {
+    width: min(100%, 260px);
+  }
+
+  .eco-app-download__floating {
+    padding: 10px;
+  }
+
+  .eco-app-download__floating--top {
+    right: 0;
+  }
+
+  .eco-app-download__floating--bottom {
+    left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eco-app-download *,
+  .eco-app-download *::before,
+  .eco-app-download *::after {
+    transition: none !important;
+  }
+}
+
+
+
+
+
+
+.app-countdown {
+  max-width: 520px;
+  margin: 30px auto;
+  padding: 26px 20px;
+  text-align: center;
+  border: 1px dashed var(--afa-border);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--text-cl-2);
+  box-sizing: border-box;
+}
+
+.app-countdown h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.app-countdown p {
+  line-height: 1.6;
+  color: #606760;
+}
+
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.countdown-item {
+  padding: 18px 12px;
+  border-radius: 12px;
+  background: var(--afa-surface-soft);
+  border:1px dashed ;
+  border-color: var(--afa-border);
+}
+
+.countdown-item span {
+  display: block;
+  color: #16833b;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-item small {
+  display: block;
+  margin-top: 6px;
+  color: #606760;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.download-button {
+  display: flex;
+  align-items: center;
+  justify-items: center;
+  text-align: start;
+  margin-top: 20px;
+  padding: 15px;
+  gap: 8px;
+  border-radius: 10px;
+  background: #16833b;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.download-button.disabled {
+  background: #393a39;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (max-width: 380px) {
+  .app-countdown {
+    padding: 20px 12px;
+  }
+
+  .countdown-grid {
+    gap: 7px;
+  }
+
+  .countdown-item span {
+    font-size: 26px;
+  }
+}
