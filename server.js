@@ -102,6 +102,7 @@ import { awardLoyalty, registerMobileLoyaltyRoutes, startLoyalty } from "./backe
 import { registerMobileProfileRoutes } from "./backend/mobileProfile.js";
 import { registerMobileTestimonialRoutes } from "./backend/mobileTestimonials.js";
 import { registerMobileNotificationRoutes, startNotifier } from "./backend/mobileNotifications.js";
+import { registerMobilePushRoutes } from "./backend/mobilePush.js";
 
 
 
@@ -357,8 +358,9 @@ startLoyalty(fulfillMobileDataMartLine);
 
 registerMobileProfileRoutes(app);
 registerMobileTestimonialRoutes(app);
+registerMobilePushRoutes(app);
 registerMobileNotificationRoutes(app);
-startNotifier();
+startNotifier(syncSoon);
 /* =========================================
     SWIFTDATA V2 — BUY DATA
     POST /orders
