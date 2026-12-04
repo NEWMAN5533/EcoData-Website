@@ -1785,7 +1785,17 @@ function normalizeSwiftDataResponse(response) {
 
 
 
-
+// SwiftData's own id, wherever the response put it
+export function pickSwiftId(payload) {
+  const d = payload?.data ?? payload ?? {};
+  let o = d.order?.order ?? d.order ?? d;
+  if (Array.isArray(o?.orders)) o = o.orders[0] ?? o; // a one-line group
+  const id = [o?.publicId, o?.orderId, o?.public_id, o?.id, o?.clientReference, o?.reference]
+    .map((x) => (x == null ? "" : String(x).trim()))
+    .find(Boolean);
+  if (!id) console.error("[swiftdata] no order id in the response. Fields received:", Object.keys(o || {}).join(", "));
+  return id || null;
+}
 
 async function submitMobileSwiftDataOrder({
   network,
@@ -1871,7 +1881,11 @@ async function submitMobileSwiftDataOrder({
       vendorReference: normalized.reference,
     }),
   );
-  return normalize;
+  
+  return {
+    vendorReference: pickSwiftId(result), // result = the parsed response from the vendor call
+  normalize
+};
 }
 
 
