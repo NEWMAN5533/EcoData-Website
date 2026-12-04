@@ -1432,14 +1432,14 @@ font-family: var(--font-family);
   position: absolute;
   top: 27px;
   left: 50%;
-  right: 50%;
   transform: translateX(-50%);
   background: #191919;
   display: flex;
   width: 6rem;
   height: 1.2rem;
-  border-end-end-radius: 12px;
-  border-end-start-radius: 12px;
+  margin-left: -1.6rem;
+  border-end-end-radius: 16px;
+  border-end-start-radius: 16px;
   rotate: -4deg;
   z-index: 2;
 }
