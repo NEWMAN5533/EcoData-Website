@@ -1430,7 +1430,7 @@ font-family: var(--font-family);
 
 .eco-app-tick{
   position: absolute;
-  top: 30px;
+  top: 27px;
   left: 50%;
   right: 50%;
   transform: translateX(-50%);
@@ -1440,7 +1440,7 @@ font-family: var(--font-family);
   height: 1.2rem;
   border-end-end-radius: 12px;
   border-end-start-radius: 12px;
-  rotate: -2deg;
+  rotate: -4deg;
   z-index: 2;
 }
 
