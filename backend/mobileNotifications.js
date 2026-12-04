@@ -1,4 +1,5 @@
 import { getAuth } from "@clerk/express";
+import { sendPush } from "./mobilePush.js"
 import crypto from "node:crypto";
 import sql from "./db.js";
 
@@ -61,7 +62,7 @@ const TEMPLATES = {
 // Saves a batch of notices. A notice whose key already exists is skipped.
 async function insertNotices(rows) {
   if (!rows.length) return;
-  await sql`
+  const inserted = await sql`
     INSERT INTO notifications (clerk_user_id, type, title, body, route, dedupe_key, created_by, created_at)
     SELECT * FROM unnest(
       ${rows.map((r) => r.userId)}::text[],
@@ -73,7 +74,13 @@ async function insertNotices(rows) {
       ${rows.map(() => "system")}::text[],
       ${rows.map((r) => r.at)}::timestamptz[]
     )
-    ON CONFLICT (dedupe_key) DO NOTHING`;
+    ON CONFLICT (dedupe_key) DO NOTHING
+    RETURNING id, clerk_user_id, type, title, body, route`;
+
+  // Only notices that were really created are pushed
+  sendPush(
+    inserted.map((r) => ({ userId: r.clerk_user_id, id: String(r.id), type: r.type, title: r.title, body: r.body, route: r.route })),
+  ).catch((e) => console.error("[push] send failed:", e.message));
 }
 
 let lastRun = 0;
@@ -155,13 +162,18 @@ const adminOk = (req) => {
 };
 
 // Also creates the automatic notices every 2 minutes, so they exist even when nobody has the app open
-export function startNotifier() {
-  const tick = () =>
-    runNotifier({ force: true }).catch((e) =>
-      console.error("[notifications] run failed:", e.message),
-    );
+// Every 20 seconds: check open orders with the vendors, then create (and push) any notice that is due
+export function startNotifier(syncOrders) {
+  const tick = async () => {
+    try {
+      await syncOrders?.(); // notices deliveries even when nobody has the app open
+      await runNotifier({ force: true });
+    } catch (e) {
+      console.error("[notifications] run failed:", e.message);
+    }
+  };
   setTimeout(tick, 20_000);
-  setInterval(tick, 2 * 60_000);
+  setInterval(tick, 20_000);
 }
 
 export function registerMobileNotificationRoutes(app) {
@@ -304,11 +316,17 @@ export function registerMobileNotificationRoutes(app) {
         target = u.clerk_user_id;
       }
 
+
       const [row] = await sql`
         INSERT INTO notifications (clerk_user_id, type, title, body, route, created_by)
         VALUES (${target}, ${type}, ${title}, ${body}, ${route}, ${by})
         RETURNING id`;
+
+      // Empty target = every phone
+      sendPush([{ userId: target, id: String(row.id), type, title, body, route }]).catch((e) => console.error("[push] send failed:", e.message));
       return res.json({ success: true, id: String(row.id) });
+
+
     } catch (error) {
       console.error("[notifications] send failed:", error.message);
       return res
