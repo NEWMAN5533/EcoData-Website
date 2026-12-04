@@ -1,4 +1,5 @@
 import sql from "./db.js";
+import { awardLoyalty } from "./mobileLoyalty.js";
 import { SWIFT_BASE, swiftHeaders } from "./swiftdata.js";
 
 // The mobile routes run inside the website server, so call its own vendor routes on localhost
@@ -26,7 +27,7 @@ const STATUS_MAP = {
   refunded: "refunded",
   pending: "processing",
   waiting: "processing",
-  processing: "processing",
+  processed: "delivered",
   retrying: "processing",
   in_progress: "processing",
   "in progress": "processing",
@@ -86,56 +87,58 @@ async function applyStatus(id, raw, vendorTime) {
     WHERE id = ${id}`;
 }
 
-// SwiftData: one bulk status call through the website's own route
+// SwiftData: one bulk status call, straight to SwiftData
 async function syncSwift(rows) {
   if (!rows.length) return;
-  const identifiers = [
-    ...new Set(
-      rows.flatMap((r) => [r.order_id, r.payment_ref]).filter(Boolean),
-    ),
-  ];
 
-  const res = await fetch(`${SELF}/api/v2/orders/status`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ identifiers }),
-    signal: AbortSignal.timeout(8000),
-  });
-  const json = res.ok ? await res.json().catch(() => null) : null;
-  if (!json?.success) return;
-
-  const d = json.data ?? json;
-  const found = [
-    ...(d.orders ?? []),
-    ...(d.groups ?? []).flatMap((g) => g.orders ?? []),
-  ];
-
-  const byKey = new Map();
-  for (const o of found) {
-    for (const k of [
-      o.publicId,
-      o.orderId,
-      o.reference,
-      o.clientReference,
-      o.paymentReference,
-    ])
-      if (k) byKey.set(String(k), o);
+  // Every id we may have for an order: SwiftData's own id first, then the reference we sent
+  const idsOf = (r) => [r.order_id, r.vendor_ref, r.payment_ref].filter(Boolean).map(String);
+  const identifiers = [...new Set(rows.flatMap(idsOf))].slice(0, 200);
+  if (!identifiers.length) {
+    console.warn("[mobile order sync] SwiftData orders with no id at all:", rows.map((r) => r.id).join(", "));
+    return;
   }
 
+  const res = await fetch(`${SWIFT_BASE}/v2/orders/status`, {
+    method: "POST",
+    headers: swiftHeaders(),
+    body: JSON.stringify({ identifiers }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  const json = res ? await res.json().catch(() => null) : null;
+  if (!res?.ok || !json?.success) {
+    console.error("[mobile order sync] SwiftData status failed:", res?.status, json?.error?.message ?? "");
+    return;
+  }
+
+  const d = json.data ?? {};
+  const found = [...(d.orders ?? []), ...(d.groups ?? []).flatMap((g) => g.orders ?? [])];
+  const missing = new Set((d.missing ?? []).map(String));
+
+  const byKey = new Map();
+  for (const o of found) for (const k of [o.publicId, o.reference, o.clientReference]) if (k) byKey.set(String(k), o);
+
   await Promise.all(
-    rows.map((r) => {
-      const hit =
-        byKey.get(String(r.order_id)) ??
-        (r.order_id ? undefined : byKey.get(String(r.payment_ref)));
-      return hit
-        ? applyStatus(
-            r.id,
-            String(hit.status ?? "")
-              .trim()
-              .toLowerCase(),
-            hit.updatedAt,
-          )
-        : null;
+    rows.map(async (r) => {
+      const hit = idsOf(r).map((k) => byKey.get(k)).find(Boolean);
+
+      if (!hit) {
+        // SwiftData says it has never heard of this order: the log shows which ids were tried
+        if (idsOf(r).every((k) => missing.has(k))) {
+          console.warn(`[mobile order sync] SwiftData does not know order ${r.id} (${idsOf(r).join(", ")})`);
+        }
+        return;
+      }
+
+      // Keep SwiftData's own id, so every later check uses it
+      if (hit.publicId && r.order_id !== String(hit.publicId)) {
+        await sql`
+          UPDATE orders
+          SET order_id = ${String(hit.publicId)}, vendor_ref = COALESCE(vendor_ref, ${String(hit.publicId)}), updated_at = NOW()
+          WHERE id = ${r.id}`.catch((e) => console.warn("[mobile order sync] could not save the id:", e.message));
+      }
+
+      await applyStatus(r.id, String(hit.status ?? "").trim().toLowerCase(), hit.updatedAt);
     }),
   );
 }
@@ -209,7 +212,7 @@ async function syncOpenOrders() {
       WHERE status = 'processing' AND created_at > NOW() - INTERVAL '3 days'
         AND (synced_at IS NULL OR synced_at < NOW() - INTERVAL '10 seconds')
       ORDER BY created_at LIMIT 60)
-    RETURNING id, vendor, package, order_id, provider_ref, payment_ref, checkout_ref`;
+    RETURNING id, vendor, package, order_id, vendor_ref, provider_ref, payment_ref, checkout_ref`;
   if (!claimed.length) return;
 
   const instant = claimed.filter((r) => r.package === "instant_bundle");
@@ -232,6 +235,10 @@ export const syncSoon = () =>
     ),
     new Promise((r) => setTimeout(r, 3000)),
   ]);
+
+
+// Loyalty reward
+awardLoyalty().catch(() => { });
 
 
 
