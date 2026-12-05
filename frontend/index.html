@@ -1807,7 +1807,7 @@
   </p>
 
   <a
-    id="downloadAppBtn"
+    id="download-button"
     class="download-button disabled"
     href="https://expo.dev/artifacts/eas/x5sy9XKkiwPt1s_e2K961JtS-iDYqGAbj-DZOqfhxuo.apk"
     
@@ -7948,17 +7948,8 @@ updateClock();
 
 <!---APP DOWNLOAD---->
 <script>
-  (() => {
-  "use strict";
-
-  // 1. REPLACE THIS with your real, publicly accessible APK URL.
+(() => {
   const APK_URL = "https://expo.dev/artifacts/eas/x5sy9XKkiwPt1s_e2K961JtS-iDYqGAbj-DZOqfhxuo.apk";
-
-  // 2. Countdown duration.
-  const COUNTDOWN_HOURS = 10;
-
-  // 3. Saved countdown deadline.
-  const STORAGE_KEY = "ecodataAppLaunchDeadline";
 
   const launchTitle = document.getElementById("launch-title");
   const announcement = document.getElementById("launch-announcement");
@@ -7966,183 +7957,39 @@ updateClock();
   const countdownMessage = document.getElementById("countdown-message");
   const downloadButton = document.getElementById("download-button");
 
-  const hoursElement = document.getElementById("hours");
-  const minutesElement = document.getElementById("minutes");
-  const secondsElement = document.getElementById("seconds");
-
-  if (
-    !launchTitle ||
-    !announcement ||
-    !countdownGrid ||
-    !countdownMessage ||
-    !downloadButton ||
-    !hoursElement ||
-    !minutesElement ||
-    !secondsElement
-  ) {
-    console.error("EcoData countdown: Required HTML elements are missing.");
-    return;
+  if (launchTitle) {
+    launchTitle.textContent = "The EcoData App Is Now Available!";
   }
 
-  const beforeLaunch = {
-    title: "EcoData App Launching Soon!",
-    announcement:
-      "We’re putting the finishing touches on the new EcoData App. You can continue placing orders on our website while we prepare for launch.",
-    button: "App Download Opens Soon",
-    message: "Your app download will be available soon."
-  };
-
-  const afterLaunch = {
-    title: "The EcoData App Is Now Available!",
-    announcement:
-      "The wait is over! Download and install the EcoData App to enjoy more automated features, loyalty rewards, vouchers, AFA registration and more.",
-    button: "Download EcoData App"
-  };
-
-  // Only allow a real HTTPS download URL.
-  function getValidDownloadUrl() {
-    if (
-      !APK_URL ||
-      APK_URL === "https://expo.dev/artifacts/eas/x5sy9XKkiwPt1s_e2K961JtS-iDYqGAbj-DZOqfhxuo.apk"
-    ) {
-      return null;
-    }
-
-    try {
-      const url = new URL(APK_URL);
-
-      if (url.protocol !== "https:") {
-        return null;
-      }
-
-      return url.href;
-    } catch {
-      return null;
-    }
+  if (announcement) {
+    announcement.textContent =
+      "The wait is over! Download and install the EcoData App to enjoy more automated features, loyalty rewards, vouchers, AFA registration and more.";
   }
 
-  // Save the deadline so refreshing does not restart the timer.
-  function getDeadline() {
-    let savedDeadline = null;
-
-    try {
-      savedDeadline = localStorage.getItem(STORAGE_KEY);
-    } catch (error) {
-      console.warn("Countdown storage is unavailable.");
-    }
-
-    if (
-      savedDeadline &&
-      Number.isFinite(Number(savedDeadline)) &&
-      Number(savedDeadline) > 0
-    ) {
-      return Number(savedDeadline);
-    }
-
-    const newDeadline =
-      Date.now() + COUNTDOWN_HOURS * 60 * 60 * 1000;
-
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        String(newDeadline)
-      );
-    } catch (error) {
-      console.warn("Could not save countdown deadline.");
-    }
-
-    return newDeadline;
+  if (countdownGrid) {
+    countdownGrid.hidden = true;
   }
 
-  const deadline = getDeadline();
-  let timer = null;
-  let finished = false;
-
-  function disableDownload() {
-    downloadButton.href = "#";
-    downloadButton.classList.add("disabled");
-    downloadButton.setAttribute("aria-disabled", "true");
-    downloadButton.setAttribute("tabindex", "-1");
-    downloadButton.removeAttribute("download");
+  if (countdownMessage) {
+    countdownMessage.textContent = "Download the EcoData App now!";
   }
 
-  function enableDownload(url) {
-    downloadButton.href = url;
+  if (downloadButton) {
+    downloadButton.textContent = "Download EcoData App";
     downloadButton.classList.remove("disabled");
+    downloadButton.removeAttribute("disabled");
     downloadButton.removeAttribute("aria-disabled");
     downloadButton.removeAttribute("tabindex");
-  }
 
-  function showLaunchAnnouncement() {
-    if (finished) return;
-
-    finished = true;
-
-    if (timer !== null) {
-      clearInterval(timer);
-    }
-
-    launchTitle.textContent = afterLaunch.title;
-    announcement.textContent = afterLaunch.announcement;
-    downloadButton.textContent = afterLaunch.button;
-
-    // The countdown disappears after reaching zero.
-    countdownGrid.hidden = true;
-
-    const downloadUrl = getValidDownloadUrl();
-
-    if (downloadUrl) {
-      enableDownload(downloadUrl);
-      countdownMessage.textContent =
-        "Download the EcoData App now!";
-    } else {
-      disableDownload();
-      countdownMessage.textContent =
-        "The launch countdown has ended. The download link will be available soon.";
-      console.warn(
-        "EcoData countdown: Configure a valid HTTPS APK URL to enable downloads."
-      );
-    }
-  }
-
-  function updateCountdown() {
-    if (finished) return;
-
-    const remaining = Math.max(0, deadline - Date.now());
-
-    if (remaining === 0) {
-      showLaunchAnnouncement();
-      return;
-    }
-
-    // Round up so the display does not show zero too early.
-    const totalSeconds = Math.ceil(remaining / 1000);
-
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-
-    hoursElement.textContent = String(hours).padStart(2, "0");
-    minutesElement.textContent = String(minutes).padStart(2, "0");
-    secondsElement.textContent = String(seconds).padStart(2, "0");
-
-    launchTitle.textContent = beforeLaunch.title;
-    announcement.textContent = beforeLaunch.announcement;
-    countdownMessage.textContent = beforeLaunch.message;
-    downloadButton.textContent = beforeLaunch.button;
-
-    disableDownload();
-  }
-
-  // If the deadline has already passed, show the launch state.
-  if (Date.now() >= deadline) {
-    showLaunchAnnouncement();
-  } else {
-    updateCountdown();
-    timer = setInterval(updateCountdown, 1000);
+    downloadButton.addEventListener("click", function (event) {
+      event.preventDefault();
+      window.location.href = APK_URL;
+    });
   }
 })();
 </script>
+
+
 
 
 
