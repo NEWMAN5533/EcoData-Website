@@ -1435,11 +1435,11 @@ font-family: var(--font-family);
   transform: translateX(-50%);
   background: #191919;
   display: flex;
-  width: 6rem;
+  width: 8rem;
   height: 1.2rem;
-  margin-left: -1.6rem;
-  border-end-end-radius: 16px;
-  border-end-start-radius: 16px;
+  margin-left: -1.4rem;
+  border-end-end-radius: 14px;
+  border-end-start-radius: 14px;
   rotate: -4deg;
   z-index: 2;
 }
@@ -1888,6 +1888,97 @@ font-family: var(--font-family);
 
 .download-button.disabled {
   background: #393a39;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (max-width: 380px) {
+  .app-countdown {
+    padding: 20px 12px;
+  }
+
+  .countdown-grid {
+    gap: 7px;
+  }
+
+  .countdown-item span {
+    font-size: 26px;
+  }
+}
+
+
+
+.app-countdown {
+  max-width: 520px;
+  margin: 30px auto;
+  padding: 26px 20px;
+  text-align: center;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #202520;
+  box-sizing: border-box;
+}
+
+.app-countdown h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  line-height: 1.4;
+}
+
+.app-countdown p {
+  line-height: 1.7;
+  color: #606760;
+}
+
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.countdown-item {
+  padding: 18px 8px;
+  border-radius: 12px;
+  background: #f0f7f1;
+}
+
+.countdown-item span {
+  display: block;
+  color: #16833b;
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-item small {
+  display: block;
+  margin-top: 6px;
+  color: #606760;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.download-button {
+  display: block;
+  margin-top: 20px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #16833b;
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.download-button:not(.disabled):hover {
+  background: #11692e;
+}
+
+.download-button.disabled {
+  background: #9ca39d;
+  color: #ffffff;
   cursor: not-allowed;
   pointer-events: none;
 }
