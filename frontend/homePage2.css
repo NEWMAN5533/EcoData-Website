@@ -1430,7 +1430,7 @@ font-family: var(--font-family);
 
 .eco-app-tick{
   position: absolute;
-  top: 27px;
+  top: 28px;
   left: 50%;
   transform: translateX(-50%);
   background: #191919;
@@ -1440,8 +1440,12 @@ font-family: var(--font-family);
   margin-left: -1.4rem;
   border-end-end-radius: 14px;
   border-end-start-radius: 14px;
-  rotate: -4deg;
+  rotate: -3deg;
   z-index: 2;
+}
+
+.dark-mode .eco-app-tick{
+  background: #35886c;
 }
 
 .image-bg-picker{
