@@ -1785,7 +1785,7 @@
     You can continue placing orders on our website while we prepare for launch.
   </p>
 
-  <div class="countdown-grid" id="countdown-grid">
+  <div class="countdown-grid" id="countdown-grid" style="display: none;">
     <div class="countdown-item">
       <span id="hours">18</span>
       <small>Hours</small>
@@ -1809,8 +1809,8 @@
   <a
     id="download-button"
     class="download-button disabled"
-    href="https://expo.dev/artifacts/eas/x5sy9XKkiwPt1s_e2K961JtS-iDYqGAbj-DZOqfhxuo.apk"
-    
+    href="#"
+    aria-disabled="true"
     tabindex="-1"
   >
     <svg
@@ -7947,6 +7947,7 @@ updateClock();
 </script>
 
 <!---APP DOWNLOAD---->
+<!-- APP DOWNLOAD -->
 <script>
 (() => {
   const APK_URL = "https://expo.dev/artifacts/eas/x5sy9XKkiwPt1s_e2K961JtS-iDYqGAbj-DZOqfhxuo.apk";
@@ -7975,7 +7976,7 @@ updateClock();
   }
 
   if (downloadButton) {
-    downloadButton.textContent = "Download EcoData App";
+    downloadButton.textContent = "Download App Now";
     downloadButton.classList.remove("disabled");
     downloadButton.removeAttribute("disabled");
     downloadButton.removeAttribute("aria-disabled");
@@ -7988,8 +7989,6 @@ updateClock();
   }
 })();
 </script>
-
-
 
 
 
