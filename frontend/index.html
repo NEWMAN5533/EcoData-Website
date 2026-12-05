@@ -7891,7 +7891,7 @@ updateClock();
 <script>
   (() => {
   const APK_URL = "YOUR_APK_DOWNLOAD_URL";
-  const COUNTDOWN_HOURS = 43;
+  const COUNTDOWN_HOURS = 7;
 
   // Shared browser storage keeps the timer from restarting
   // whenever a user refreshes the page.
@@ -7905,7 +7905,7 @@ updateClock();
   let deadline;
 
   try {
-    const savedDeadline = localStorage.removeItem(STORAGE_KEY);
+    const savedDeadline = localStorage.getItem(STORAGE_KEY);
 
     if (savedDeadline && Number.isFinite(Number(savedDeadline))) {
       deadline = Number(savedDeadline);
