@@ -1971,7 +1971,9 @@ font-family: var(--font-family);
 }
 
 .download-button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 20px;
   padding: 15px;
   border-radius: 10px;
@@ -1979,8 +1981,56 @@ font-family: var(--font-family);
   color: #ffffff;
   text-decoration: none;
   font-weight: 700;
-  transition: background 0.2s ease;
+  font-size: 1.2rem;
+
+  box-shadow: 0 5px 15px rgba(22, 131, 59, 0.25);
+  transition:
+    background 0.3s ease,
+    box-shadow 0.3s ease,
+    transform 0.3s ease;
+
+  animation: smoothDownloadPulse 2.5s ease-in-out infinite;
+  will-change: transform, box-shadow;
 }
+
+@keyframes smoothDownloadPulse {
+  0%, 100% {
+    transform: translateX(0) scale(1);
+    box-shadow: 0 5px 15px rgba(22, 131, 59, 0.25);
+  }
+
+  50% {
+    transform: translateX(-4px) scale(1.025);
+    box-shadow: 0 2px 24px rgba(22, 131, 59, 0.1);
+  }
+
+   75% {
+    transform: translateX(8px) scale(1.025);
+    box-shadow: 0 2px 14px rgba(22, 131, 59, 0.2);
+  }
+
+   100% {
+    transform: translateX(0) scale(1);
+    box-shadow: 0 2px 4px rgba(22, 131, 59, 0.1);
+  }
+}
+
+.download-button:hover {
+  background: #116b30;
+  box-shadow: 0 8px 22px rgba(22, 131, 59, 0.4);
+}
+
+.download-button:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-button {
+    animation: none;
+    transition: none;
+  }
+}
+
 
 .download-button:not(.disabled):hover {
   background: #11692e;
