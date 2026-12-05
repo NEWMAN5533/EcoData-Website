@@ -8026,7 +8026,7 @@ updateClock();
     let savedDeadline = null;
 
     try {
-      savedDeadline = localStorage.removeItem(STORAGE_KEY);
+      savedDeadline = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
       console.warn("Countdown storage is unavailable.");
     }
