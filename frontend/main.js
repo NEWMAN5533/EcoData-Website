@@ -1,4 +1,4 @@
-// UPDATED AT 24th/October, 2026 [BACKUP MAIN.JS]
+// UPDATED AT 5th/DEC, 2026 [BACKUP MAIN.JS]
 
 // --- Firebase Imports ---
 import { auth, db } from "./firebase-config.js";
@@ -668,7 +668,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================
 
   const savedMode = localStorage.removeItem(STORAGE_KEY);
-  const saveMode = PACKAGE_MAP[savedMode] ? savedMode : "express";
+  const saveMode = PACKAGE_MAP[savedMode] ? savedMode : "normal";
 
   const activeOption = document.querySelector(
     `.eco-offer-option[data-mode="${saveMode}"]`,
@@ -1242,10 +1242,10 @@ document.addEventListener("DOMContentLoaded", () => {
 // === PAYSTACK PAYMENT (Firebase version) ===
 
 async function payWithPaystack(bundle, recipient) {
- //  if(bundle.network?.toLowerCase() === "mtn" || bundle.network?.toLowerCase() === "yello") {
-//     showSnackBar("📱 MTN ORDER PAUSED, MTNUP2U GHANA IS UNDER EMERGENCY MAINTENANCE. TRY AGAIN LATER ON 1ST DECEMBER",   "warning", 10000);
-//  return;
-//  }
+ // if(bundle.network?.toLowerCase() === "mtn") {
+ //  showSnackBar("📱 MTN ORDER PAUSED, MTNUP2U DATA UNDER MAINTENANCE TO IMPROVE DELIVERY. PLEASE TRY AGAIN LATER ON 1st DEC.",   "success", 10000);
+ // return;
+ // }
 
   const normalizedNetwork = String(bundle.network || "")
     .trim()
@@ -1294,6 +1294,7 @@ async function payWithPaystack(bundle, recipient) {
   const user = auth.currentUser;
   const userEmail = user?.email || `${recipient}@ecodata.com`;
   const userName = user?.nameDisplay || "Guest User";
+  const source = "Web";
 
   // 1️⃣ Show YOUR loader first
   showLoader();
@@ -1320,6 +1321,7 @@ async function payWithPaystack(bundle, recipient) {
           { display_name: "Recipient", value: recipient },
           { display_name: "Network", value: network },
           { display_name: "Size", value: `${size}GB` },
+          { display_name: "Source", value: `${source}`},
           { display_name: "Package", value: packageName },
         ],
       },
