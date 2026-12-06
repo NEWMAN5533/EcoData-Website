@@ -1910,9 +1910,33 @@ async function fulfillMobileDataMartLine({
   // Telecel and AirtelTigo have their own DataMart names: TELECEL and AT_PREMIUM.
   // For MTN this is null, and the existing MTN mapping is used as before.
   const route = routeFor(line);
+
+  if (route.vendor === "datamart") {
+  await fulfillMobileDataMartLine({ checkoutReference, lineNo, line });
+} else if (route.packageName) {
+  // Telecel and AirtelTigo on SwiftData: the new function
+  await fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line });
+} else {
+  // MTN on SwiftData: your existing code, unchanged for now
+    await submitMobileSwiftDataOrder({
+      network,
+      recipient,
+      pkg,
+      size,
+      paymentReference,
+  });
+}
+
   if (route.vendor !== "datamart") {
     throw new Error(`This line is routed to the right portal.`); // stops a misrouted order before anything is sent
   }
+
+
+
+
+
+
+
   const packageName = route.packageName;
 
   const invalidFields = [];
@@ -2010,6 +2034,85 @@ async function fulfillMobileDataMartLine({
     lineNo,
     vendor: "datamart",
     vendorReference,
+    status,
+  });
+}
+
+
+import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
+
+const SWIFT_DONE = ["processed", "completed", "delivered", "success", "successful"];
+const SWIFT_FAILED = ["failed", "cancelled", "canceled", "rejected", "refunded"];
+
+// MTN offers on SwiftData. Check these against the catalog output above before using this function for MTN.
+const MTN_OFFER = { express: "mtn_data_express_delivery", verified: "mtn_verified_numbers" };
+
+async function fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line }) {
+  const recipient = String(line?.phone ?? "").trim();
+  const size = Number(String(line?.size ?? "").trim().replace(/\s*gb\s*$/i, ""));
+  const reference = `${checkoutReference}-${lineNo}`; // SwiftData treats the same reference as the same order
+
+  const route = routeFor(line);
+  if (route.vendor !== "swiftdata") throw new Error(`This line is routed to ${route.vendor}, not SwiftData.`);
+
+  // Telecel and AirtelTigo: the name from the routing file. MTN: its own offer.
+  const offerSlug = route.packageName ?? MTN_OFFER[route.delivery];
+  if (!offerSlug) throw new Error(`No SwiftData package for ${line?.network} ${line?.package}.`);
+
+  const invalid = [];
+  if (!recipient) invalid.push("phone");
+  if (!Number.isFinite(size) || size <= 0) invalid.push("size");
+  if (!String(checkoutReference ?? "").trim()) invalid.push("checkoutReference");
+  if (invalid.length) throw new Error(`Invalid SwiftData order details: ${invalid.join(", ")}.`);
+  if (!swiftConfigured()) throw new Error("SwiftData is not configured.");
+
+  await updateMobileNeonOrder({ checkoutReference, lineNo, vendor: "swiftdata", status: "processing" });
+
+  const body = { msisdn: recipient, data: `${size}GB`, offerSlug, reference };
+  console.log(
+    "[EcoData][SwiftData][REQUEST]",
+    JSON.stringify({ reference, appNetwork: line.network, delivery: route.delivery, offerSlug, data: body.data }),
+  );
+
+  // The reference makes a repeat safe, so one retry is allowed for timeouts and server errors
+  let json = null;
+  let httpStatus = 0;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(`${SWIFT_BASE}/v2/orders`, {
+        method: "POST",
+        headers: swiftHeaders(),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(30_000),
+      });
+      httpStatus = res.status;
+      json = await res.json().catch(() => null);
+      const retryable = res.status >= 500 || res.status === 408 || res.status === 499 || !json;
+      if (!retryable) break;
+    } catch {
+      json = null;
+    }
+    if (attempt === 1) await new Promise((r) => setTimeout(r, 2000));
+  }
+
+  if (!json) throw new Error(`SwiftData did not answer (HTTP ${httpStatus || "none"}).`); // goes to review; replaying is safe
+  if (json.success !== true) {
+    const message = json?.error?.message ?? `HTTP ${httpStatus}`;
+    console.error("[EcoData][SwiftData][REFUSED]", JSON.stringify({ reference, offerSlug, code: json?.error?.code, message }));
+    throw new Error(`SwiftData refused the order: ${message}`);
+  }
+
+  const order = Array.isArray(json.data?.orders) ? json.data.orders[0] : json.data;
+  const providerStatus = String(order?.status ?? "pending").trim().toLowerCase();
+  const status = SWIFT_DONE.includes(providerStatus) ? "delivered" : SWIFT_FAILED.includes(providerStatus) ? "failed" : "processing";
+
+  console.log("[EcoData][SwiftData][RESULT]", JSON.stringify({ reference, providerStatus, publicId: order?.publicId ?? null }));
+
+  return updateMobileNeonOrder({
+    checkoutReference,
+    lineNo,
+    vendor: "swiftdata",
+    vendorReference: order?.publicId ? String(order.publicId) : null, // SwiftData's own id: what the status check uses
     status,
   });
 }
