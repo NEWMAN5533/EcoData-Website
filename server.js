@@ -103,6 +103,8 @@ import { registerMobileProfileRoutes } from "./backend/mobileProfile.js";
 import { registerMobileTestimonialRoutes } from "./backend/mobileTestimonials.js";
 import { registerMobileNotificationRoutes, startNotifier } from "./backend/mobileNotifications.js";
 import { registerMobilePushRoutes } from "./backend/mobilePush.js";
+import { routeFor } from "./backend/deliveryRouting.js";
+
 
 
 
@@ -1480,11 +1482,9 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
     // Persist every order before attempting provider fulfillment.
     const rows = lines.map((line, i) => {
       const lineNo = i + 1;
-
-      const vendor =
-        String(line.package).toLowerCase() === "normal"
-          ? "datamart"
-          : "swiftdata";
+ 
+      const route = routeFor(line);
+      const vendor = route.vendor;
 
       return {
         lineNo,
@@ -1549,10 +1549,8 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
     // Process up to 5 vendor orders concurrently.
     const runLine = async (line, index) => {
       const lineNo = index + 1;
-      const vendor =
-        String(line.package).toLowerCase() === "normal"
-          ? "datamart"
-          : "swiftdata";
+      const route = routeFor(line);
+      const vendor = route.vendor;
 
       try {
         if (vendor === "datamart") {
@@ -1909,6 +1907,14 @@ async function fulfillMobileDataMartLine({
 
   const paymentReference = `${checkoutReference}-${lineNo}`;
 
+  // Telecel and AirtelTigo have their own DataMart names: TELECEL and AT_PREMIUM.
+  // For MTN this is null, and the existing MTN mapping is used as before.
+  const route = routeFor(line);
+  if (route.vendor !== "datamart") {
+    throw new Error(`This line is routed to the right portal.`); // stops a misrouted order before anything is sent
+  }
+  const packageName = route.packageName;
+
   const invalidFields = [];
 
   if (!network) invalidFields.push("network");
@@ -1951,11 +1957,13 @@ async function fulfillMobileDataMartLine({
     checkoutReference,
     lineNo,
     network,
+    packageName,
     size,
   }));
 
   const providerOrder = await submitMobileDataMartOrder({
     network,
+    packageName, // TELECEL & AT_PREMIUM, or null for MTN
     recipient,
     size,
     paymentReference,
@@ -2222,26 +2230,42 @@ app.get("/api/mobile/orders/live", async (req, res) => {
   try {
     await syncSoon();
 
-    const [open, ta] = await Promise.all([
+    const [rows, counts, ta] = await Promise.all([
+      // The latest 3 open orders for each delivery option
       sql`
-        SELECT id, package, network, size, phone, status, created_at, delivered_at
+        SELECT * FROM (
+          SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o.package ORDER BY o.created_at DESC) AS rn
+          FROM orders o
+          WHERE o.status = 'processing'
+            AND o.package IN ('normal', 'express', 'verified')
+            AND o.created_at > NOW() - INTERVAL '3 days'
+        ) t
+        WHERE t.rn <= 3
+        ORDER BY t.created_at DESC`,
+      // The true number open for each option
+      sql`
+        SELECT package, COUNT(*)::int AS n
         FROM orders
-        WHERE status IN ('processing', 'pending')
-        ORDER BY created_at DESC
-        LIMIT 20`,
+        WHERE status = 'processing'
+          AND package IN ('normal', 'express', 'verified')
+          AND created_at > NOW() - INTERVAL '3 days'
+        GROUP BY package`,
       turnarounds(),
     ]);
 
-    const orders = open.map((r) => toTracked(r, ta, true));
-    const stats = ["normal", "express", "verified"].map((option) => ({
-      option,
-      avgMin: Math.max(Math.round(ta[option] / 60000), 1),
-      lastMs: Math.round(ta[option]), // the latest delivered order's real time
-      active: orders.filter((o) => o.delivery === option).length,
-    }));
+    const open = Object.fromEntries(counts.map((c) => [c.package, c.n]));
 
-    res.set("Cache-Control", "public, max-age=3");
-    return res.json({ success: true, orders, stats, updatedAt: Date.now() });
+    return res.json({
+      success: true,
+      orders: rows.map((r) => toTracked(r, ta, true)), // phone numbers stay masked
+      stats: ["normal", "express", "verified"].map((option) => ({
+        option,
+        avgMin: Math.max(Math.round(ta[option] / 60000), 1),
+        lastMs: Math.round(ta[option]), // the latest delivered order's real time
+        active: open[option] ?? 0,
+      })),
+      updatedAt: Date.now(),
+    });
   } catch (error) {
     console.error("[EcoData mobile live feed]", error.message);
     return res.status(500).json({ success: false, message: "Unable to load live orders right now." });
