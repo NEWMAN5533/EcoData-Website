@@ -10,7 +10,7 @@ import {
   mapNetworkToDataMart,
 } from "./dataMartService.js";
 
-import { siteNetwork } from "./deliveryRouting.js";
+import { siteNetwork } from "../backend/deliveryRouting.js";
 
 /**
  * Mobile-only provider fulfillment.
