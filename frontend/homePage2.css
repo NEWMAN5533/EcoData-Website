@@ -8,7 +8,7 @@ h5,
 h6,
 small,
 span,
-strong,
+,
 p {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
@@ -988,6 +988,7 @@ font-family: var(--font-family);
 
 
 
+
 /* =========================================================
    LIVE ORDER ROW
    ========================================================= */
@@ -1368,7 +1369,7 @@ font-family: var(--font-family);
   text-align: left;
 }
 
-.eco-app-download__button strong {
+.eco-app-download__button  {
   font-size: 13px;
   font-weight: 850;
 }
@@ -1561,7 +1562,7 @@ font-family: var(--font-family);
   letter-spacing: 0.8px;
 }
 
-.eco-app-download__phone-card > strong {
+.eco-app-download__phone-card >  {
   display: block;
   font-size: 20px;
   font-weight: 900;
@@ -1699,7 +1700,7 @@ font-family: var(--font-family);
   gap: 4px;
 }
 
-.eco-app-download__floating strong {
+.eco-app-download__floating  {
   font-size: 10px;
   font-weight: 850;
 }
