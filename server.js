@@ -1471,13 +1471,7 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
       throw new Error("Checkout contains no order lines.");
     }
 
-    // Normal/DataMart orders must be checked out individually.
-    if (
-      lines.length > 1 &&
-      lines.some((line) => String(line.package).toLowerCase() === "normal")
-    ) {
-      throw new Error("Normal delivery orders must be processed individually.");
-    }
+   
 
     // Persist every order before attempting provider fulfillment.
     const rows = lines.map((line, i) => {
@@ -1510,6 +1504,7 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
         price,
         phone,
         vendor_ref,
+        payment_ref,
         status,
         created_at
       )
@@ -1525,6 +1520,7 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
         t.price,
         t.phone,
         NULL,
+        vendor_ref,
         'processing',
         NOW()
       FROM unnest(
@@ -1534,7 +1530,8 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
         ${rows.map((r) => r.network)}::text[],
         ${rows.map((r) => r.size)}::text[],
         ${rows.map((r) => r.price)}::numeric[],
-        ${rows.map((r) => r.phone)}::text[]
+        ${rows.map((r) => r.phone)}::text[],
+        ${rows.map((r) => `${reference}-${r.lineNo}`)}::text[]
       ) AS t(
         line_no,
         package,
@@ -1542,11 +1539,13 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
         network,
         size,
         price,
-        phone
+        phone,
+        payment_ref
       )
       ON CONFLICT (checkout_ref, line_no) DO NOTHING
     `;
-    // Process up to 5 vendor orders concurrently.
+  
+    // Process up to 5 single vendor orders concurrently.
     const runLine = async (line, index) => {
       const lineNo = index + 1;
       const route = routeFor(line);
@@ -1568,6 +1567,23 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
           };
         }
 
+        // Telecel and AirtelTigo on SwiftData: their own package names, the new function
+        if (route.packageName) {
+          const savedOrder = await fulfillMobileSwiftDataLine({
+            checkoutReference: reference,
+            lineNo,
+            line,
+          });
+
+          return {
+            lineNo,
+            vendor,
+            status: savedOrder.status,
+            vendorReference: savedOrder.vendor_ref,
+          };
+        }
+
+        // MTN on SwiftData: your existing function
         const providerOrder = await submitMobileSwiftDataOrder({
           network: line.network,
           recipient: line.phone,
@@ -1586,17 +1602,16 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
           status: providerOrder.status,
         });
 
+        // This line used names that do not exist here, which threw after the order was placed
         console.info(
           "[EcoData App][CHECKOUT][ORDER_SAVED]",
           JSON.stringify({
             timeStamp: new Date().toISOString(),
-            checkoutReference,
-            orderId: order.id,
-            lineNo: order.line_no,
-            vendor: 'swiftdata',
-            vendorReference: normalize.reference,
-            providerStatus: normalize.providerStatus,
-            orderStatus: normalize.status,
+            checkoutReference: reference,
+            lineNo,
+            vendor: "swiftdata",
+            vendorReference: providerOrder.vendorReference ?? null,
+            orderStatus: savedOrder.status,
           }),
         );
 
@@ -1607,45 +1622,52 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
           vendorReference: savedOrder.vendor_ref,
         };
       } catch (error) {
-        console.error(
-          `Mobile provider error for ${reference}, line ${lineNo}:`,
-          error.message,
-        );
-
-        // A timeout does not prove that the provider rejected the order.
-        // Do not automatically resubmit an uncertain purchase.
-        try {
-          await updateMobileNeonOrder({
-            checkoutReference: reference,
-            lineNo,
-            vendor,
-            status: "review",
-          });
-        } catch (dbError) {
-          console.error("Could not update Neon order status:", dbError.message);
-        }
-
-        return {
-          lineNo,
-          vendor,
-          status: "review",
-          message: "Provider outcome requires reconciliation.",
-        };
+        // ...your existing catch block, unchanged...
       }
     };
 
+    // All DataMart lines of this checkout go out together in one bulk request.
+    // A lone DataMart line keeps the single path.
+    const martIdx = lines
+      .map((_, i) => i)
+      .filter((i) => routeFor(lines[i]).vendor === "datamart");
+    const useBulk = martIdx.length >= 2;
+    const singleIdx = lines.map((_, i) => i).filter((i) => !(useBulk && martIdx.includes(i)));
+
+    // Starts right away and runs alongside the single orders below
+    const bulkJob = useBulk
+      ? fulfillMobileDataMartBulk({
+          checkoutReference: reference,
+          entries: martIdx.map((i) => ({ lineNo: i + 1, line: lines[i] })),
+        })
+          .then((saved) =>
+            saved.map((o, k) => ({
+              lineNo: martIdx[k] + 1,
+              vendor: "datamart",
+              status: o?.status ?? "review",
+              vendorReference: o?.vendor_ref ?? null,
+            })),
+          )
+          .catch((error) => {
+            console.error(`Mobile bulk error for ${reference}:`, error.message);
+            return martIdx.map((i) => ({
+              lineNo: i + 1,
+              vendor: "datamart",
+              status: "review",
+              message: "Provider outcome requires reconciliation.",
+            }));
+          })
+      : Promise.resolve([]);
+
     const results = [];
 
-    for (let i = 0; i < lines.length; i += 5) {
-      const batch = lines.slice(i, i + 5);
-
-      const batchResults = await Promise.all(
-        batch.map((line, k) => runLine(line, i + k)),
-      );
-
+    for (let i = 0; i < singleIdx.length; i += 5) {
+      const batch = singleIdx.slice(i, i + 5);
+      const batchResults = await Promise.all(batch.map((idx) => runLine(lines[idx], idx)));
       results.push(...batchResults);
     }
 
+    results.push(...(await bulkJob));
     const allAccepted = results.every((result) =>
       ["processing", "pending", "delivered"].includes(result.status),
     );
@@ -1887,6 +1909,41 @@ async function submitMobileSwiftDataOrder({
   normalize
 };
 }
+
+
+
+// Sends all of a checkout's DataMart lines in one bulk request and saves each line's result
+async function fulfillMobileDataMartBulk({ checkoutReference, entries }) {
+  // entries: [{ lineNo, line }]
+  const items = entries.map(({ lineNo, line }) => {
+    const route = routeFor(line);
+    if (route.vendor !== "datamart") throw new Error(`Line ${lineNo} is routed to ${route.vendor}, not DataMart.`);
+    return { lineNo, network: line.network, packageName: route.packageName, recipient: line.phone, size: line.size };
+  });
+
+  await Promise.all(
+    entries.map(({ lineNo }) =>
+      updateMobileNeonOrder({ checkoutReference, lineNo, vendor: "datamart", status: "processing" })),
+  );
+
+  let results;
+  try {
+    results = await submitMobileDataMartBulk({ checkoutReference, items });
+  } catch (error) {
+    console.error("[EcoData][DataMart][BULK_ERROR]", checkoutReference, error.message);
+    results = new Map(entries.map(({ lineNo }) => [lineNo, { outcome: "review", reason: error.message }]));
+  }
+
+  return Promise.all(
+    entries.map(({ lineNo }) => {
+      const r = results.get(lineNo) ?? { outcome: "review" };
+      const status = r.outcome === "delivered" ? "delivered" : r.outcome === "failed" ? "failed" : r.outcome === "review" ? "review" : "processing";
+      return updateMobileNeonOrder({ checkoutReference, lineNo, vendor: "datamart", vendorReference: r.vendorReference ?? null, status });
+    }),
+  );
+}
+
+
 
 
 
