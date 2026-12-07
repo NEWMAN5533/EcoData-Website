@@ -103,7 +103,8 @@ import { registerMobileProfileRoutes } from "./backend/mobileProfile.js";
 import { registerMobileTestimonialRoutes } from "./backend/mobileTestimonials.js";
 import { registerMobileNotificationRoutes, startNotifier } from "./backend/mobileNotifications.js";
 import { registerMobilePushRoutes } from "./backend/mobilePush.js";
-import { routeFor } from "./backend/deliveryRouting.js";
+import { routeFor, swiftOfferFor } from "./backend/deliveryRouting.js";
+import { registerMobileRecipientRoutes } from "./backend/mobileRecipients.js";
 
 
 
@@ -357,6 +358,7 @@ registerMobileRewardRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startMonthlyRewards(fulfillMobileDataMartLine);
 registerMobileLoyaltyRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startLoyalty(fulfillMobileDataMartLine);
+registerMobileRecipientRoutes(app);
 
 registerMobileProfileRoutes(app);
 registerMobileTestimonialRoutes(app);
@@ -1472,76 +1474,51 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
     }
 
    
+// What each MTN delivery option is called (for the record). Telecel and AirtelTigo use their own names.
+    const MTN_PACKAGE_NAME = {
+      normal: "mtn_data_normal_delivery",
+      express: "mtn_data_express_delivery",
+      verified: "mtn_verified_numbers",
+    };
 
     // Persist every order before attempting provider fulfillment.
     const rows = lines.map((line, i) => {
       const lineNo = i + 1;
- 
       const route = routeFor(line);
-      const vendor = route.vendor;
 
       return {
         lineNo,
-        vendor,
+        vendor: route.vendor,
         package: String(line.package),
+        packageName: route.packageName ?? MTN_PACKAGE_NAME[String(line.package).toLowerCase()] ?? null,
         network: String(line.network),
         size: String(line.size),
         price: Number(line.price),
         phone: String(line.phone),
+        paymentRef: `${reference}-${lineNo}`,
       };
     });
 
     await sql`
       INSERT INTO public.orders (
-        id,
-        clerk_user_id,
-        checkout_ref,
-        line_no,
-        package,
-        vendor,
-        network,
-        size,
-        price,
-        phone,
-        vendor_ref,
-        payment_ref,
-        status,
-        created_at
+        id, clerk_user_id, checkout_ref, line_no, package, package_name, vendor,
+        network, size, price, phone, payment_ref, status, created_at
       )
       SELECT
-        gen_random_uuid(),
-        ${userId}::text,
-        ${reference}::text,
-        t.line_no,
-        t.package,
-        t.vendor,
-        t.network,
-        t.size,
-        t.price,
-        t.phone,
-        NULL,
-        vendor_ref,
-        'processing',
-        NOW()
+        gen_random_uuid(), ${userId}::text, ${reference}::text,
+        t.line_no, t.package, t.package_name, t.vendor,
+        t.network, t.size, t.price, t.phone, t.payment_ref, 'processing', NOW()
       FROM unnest(
         ${rows.map((r) => r.lineNo)}::int[],
         ${rows.map((r) => r.package)}::text[],
+        ${rows.map((r) => r.packageName)}::text[],
         ${rows.map((r) => r.vendor)}::text[],
         ${rows.map((r) => r.network)}::text[],
         ${rows.map((r) => r.size)}::text[],
         ${rows.map((r) => r.price)}::numeric[],
         ${rows.map((r) => r.phone)}::text[],
-        ${rows.map((r) => `${reference}-${r.lineNo}`)}::text[]
-      ) AS t(
-        line_no,
-        package,
-        vendor,
-        network,
-        size,
-        price,
-        phone,
-        payment_ref
-      )
+        ${rows.map((r) => r.paymentRef)}::text[]
+      ) AS t(line_no, package, package_name, vendor, network, size, price, phone, payment_ref)
       ON CONFLICT (checkout_ref, line_no) DO NOTHING
     `;
   
@@ -2113,8 +2090,8 @@ async function fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line }) {
   if (route.vendor !== "swiftdata") throw new Error(`This line is routed to ${route.vendor}, not SwiftData.`);
 
   // Telecel and AirtelTigo: the name from the routing file. MTN: its own offer.
-  const offerSlug = route.packageName ?? MTN_OFFER[route.delivery];
-  if (!offerSlug) throw new Error(`No SwiftData package for ${line?.network} ${line?.package}.`);
+  const offerSlug = swiftOfferFor(route);
+  if (!offerSlug) throw new Error(`No packageName for ${line?.network} ${line?.package}.`);
 
   const invalid = [];
   if (!recipient) invalid.push("phone");
