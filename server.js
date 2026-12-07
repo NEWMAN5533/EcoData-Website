@@ -105,6 +105,7 @@ import { registerMobileNotificationRoutes, startNotifier } from "./backend/mobil
 import { registerMobilePushRoutes } from "./backend/mobilePush.js";
 import { routeFor, swiftOfferFor } from "./backend/deliveryRouting.js";
 import { registerMobileRecipientRoutes } from "./backend/mobileRecipients.js";
+import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
 
 
 
@@ -1941,39 +1942,13 @@ async function fulfillMobileDataMartLine({
 
   const paymentReference = `${checkoutReference}-${lineNo}`;
 
-  // Telecel and AirtelTigo have their own DataMart names: TELECEL and AT_PREMIUM.
-  // For MTN this is null, and the existing MTN mapping is used as before.
+ // Telecel and AirtelTigo have their own DataMart names: TELECEL and AT_PREMIUM.
+  // For MTN packageName is null, and the existing MTN mapping is used as before.
   const route = routeFor(line);
-
-  if (route.vendor === "datamart") {
-  await fulfillMobileDataMartLine({ checkoutReference, lineNo, line });
-} else if (route.packageName) {
-  // Telecel and AirtelTigo on SwiftData: the new function
-  await fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line });
-} else {
-  // MTN on SwiftData: your existing code, unchanged for now
-    await submitMobileSwiftDataOrder({
-      network,
-      recipient,
-      pkg,
-      size,
-      paymentReference,
-  });
-}
-
   if (route.vendor !== "datamart") {
-    throw new Error(`This line is routed to the right portal.`); // stops a misrouted order before anything is sent
+    throw new Error(`This line is routed to ${route.vendor}, not DataMart.`); // stops a misrouted order before anything is sent
   }
-
-
-
-
-
-
-
   const packageName = route.packageName;
-
-  const invalidFields = [];
 
   if (!network) invalidFields.push("network");
   if (!recipient) invalidFields.push("phone");
@@ -2073,13 +2048,11 @@ async function fulfillMobileDataMartLine({
 }
 
 
-import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
+
 
 const SWIFT_DONE = ["processed", "completed", "delivered", "success", "successful"];
 const SWIFT_FAILED = ["failed", "cancelled", "canceled", "rejected", "refunded"];
 
-// MTN offers on SwiftData. Check these against the catalog output above before using this function for MTN.
-const MTN_OFFER = { express: "mtn_data_express_delivery", verified: "mtn_verified_numbers" };
 
 async function fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line }) {
   const recipient = String(line?.phone ?? "").trim();
