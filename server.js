@@ -1600,7 +1600,14 @@ async function fulfillMobileCheckout(reference, userId, paidAmountPesewas) {
           vendorReference: savedOrder.vendor_ref,
         };
       } catch (error) {
-        // ...your existing catch block, unchanged...
+        console.error(`[EcoData App][CHECKOUT][ORDER_ERROR] line ${lineNo} vendor ${vendor}:`, error);
+
+        return {
+          lineNo,
+          vendor,
+          status: "review",
+          message: error.message || "Provider outcome requires reconciliation.",
+        };
       }
     };
 
@@ -1882,9 +1889,10 @@ async function submitMobileSwiftDataOrder({
     }),
   );
   
-  return {
-    vendorReference: pickSwiftId(result), // result = the parsed response from the vendor call
-  normalize
+ return {
+  vendorReference: pickSwiftId(body),
+  status: normalized.status,
+  providerStatus: normalized.providerStatus,
 };
 }
 
@@ -1906,7 +1914,7 @@ async function fulfillMobileDataMartBulk({ checkoutReference, entries }) {
 
   let results;
   try {
-    results = await submitMobileDataMartBulk({ checkoutReference, items });
+    results = await fulfillMobileDataMartBulk({ checkoutReference, items });
   } catch (error) {
     console.error("[EcoData][DataMart][BULK_ERROR]", checkoutReference, error.message);
     results = new Map(entries.map(({ lineNo }) => [lineNo, { outcome: "review", reason: error.message }]));
@@ -1941,6 +1949,8 @@ async function fulfillMobileDataMartLine({
   const size = Number(rawSize.replace(/\s*gb\s*$/i, ""));
 
   const paymentReference = `${checkoutReference}-${lineNo}`;
+
+  const invalidFields = [];
 
  // Telecel and AirtelTigo have their own DataMart names: TELECEL and AT_PREMIUM.
   // For MTN packageName is null, and the existing MTN mapping is used as before.
