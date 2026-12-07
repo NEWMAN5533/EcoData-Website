@@ -144,28 +144,68 @@ async function syncSwift(rows) {
 }
 
 // DataMart: the website checks each order on its own status route
+// DataMart: check mobile orders using the saved provider reference.
 async function syncMart(rows) {
   await Promise.all(
     rows.map(async (r) => {
-      const ref =
-        r.provider_ref ||
-        (r.payment_ref ? `${DATAMART_PREFIX}${r.payment_ref}` : "");
-      if (!ref) return;
-      const res = await fetch(
-        `${SELF}/api/datamart/order-status/${encodeURIComponent(ref)}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(8000),
-        },
-      ).catch(() => null);
-      const json = res?.ok ? await res.json().catch(() => null) : null;
-      if (json?.success !== true) return;
+      // Prefer the exact reference returned by DataMart.
+      const ref = String(
+        r.provider_ref || r.vendor_ref || ""
+      ).trim();
 
-      const o = json.order || json.data || {};
-      const raw = String(o.status || o.orderStatus || "")
-        .trim()
-        .toLowerCase();
-      if (raw) await applyStatus(r.id, raw, o.updatedAt ?? o.completedAt);
+      // Do not reconstruct a provider reference from payment_ref:
+      // the mobile purchase reference may contain "mobile-".
+      if (!ref) {
+        console.warn(
+          `[mobile order sync] DataMart order ${r.id} has no saved provider reference; skipping lookup.`
+        );
+        return;
+      }
+
+      try {
+        console.log("[mobile order sync] DataMart reference:", ref);
+
+        const res = await fetch(
+          `${SELF}/api/datamart/order-status/${encodeURIComponent(ref)}`,
+          {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(8000),
+          },
+        );
+
+        const json = res.ok
+          ? await res.json().catch(() => null)
+          : null;
+
+        if (json?.success !== true) {
+          console.warn("[mobile order sync] DataMart status lookup unsuccessful:", {
+            orderId: r.id,
+            httpStatus: res.status,
+            reference: ref,
+            message: json?.message || null,
+          });
+          return;
+        }
+
+        const order = json.order || json.data || {};
+        const raw = String(
+          order.status || order.orderStatus || ""
+        ).trim().toLowerCase();
+
+        if (raw) {
+          await applyStatus(
+            r.id,
+            raw,
+            order.updatedAt ?? order.completedAt,
+          );
+        }
+      } catch (error) {
+        console.error("[mobile order sync] DataMart lookup failed:", {
+          orderId: r.id,
+          reference: ref,
+          message: error.message,
+        });
+      }
     }),
   );
 }
