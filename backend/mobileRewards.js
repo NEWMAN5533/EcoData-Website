@@ -295,10 +295,11 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
       if (!latest) return res.json({ success: true, month: null, winners: [] });
 
       const rows = await sql`
-        SELECT w.rank, w.clerk_user_id, w.display_name, w.gb, w.reward_gb, w.status, w.photo_url
+        SELECT w.rank, w.clerk_user_id, w.display_name, w.gb, w.reward_gb, w.status, u.photo_url
         FROM monthly_winners w
         LEFT JOIN public.ecodata_users u ON u.clerk_user_id = w.clerk_user_id
-        WHERE w.month = ${latest.month} ORDER BY w.rank`;
+        WHERE w.month = ${latest.month}
+        ORDER BY w.rank`;
 
       return res.json({
         success: true,
