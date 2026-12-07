@@ -37,3 +37,14 @@ export const siteNetwork = (network) => {
   const n = NETWORK[String(network || "").toLowerCase()];
   return n === "airteltigo" ? "at" : n ?? null;
 };
+
+
+// SwiftData's offerSlug for a line. Telecel and AirtelTigo come from the table above, MTN by delivery option.
+// Check the MTN names once against GET /v2/catalog (the offerSlug of each MTN offer).
+export const SWIFT_MTN_OFFER = {
+  express: "mtn_data_express_delivery",
+  verified: "mtn_verified_numbers",
+};
+
+export const swiftOfferFor = (route) => route.packageName ?? SWIFT_MTN_OFFER[route.delivery] ?? null;
+
