@@ -7,7 +7,7 @@ export const REWARD_GB = { 1: 3, 2: 2, 3: 1 };
 
 // The first month that is rewarded. "2026-11" means the first payout runs on 1 December 2026.
 // For a competition that starts counting on 1 December, use "2026-12".
-const FIRST_MONTH = "2026-11";
+const FIRST_MONTH = "2026-12";
 const MIN_GB = 1; // a winner must have bought at least this much
 const SHOW_LIMIT = 9;
 
