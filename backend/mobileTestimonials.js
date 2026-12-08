@@ -2,7 +2,7 @@
 import { getAuth } from "@clerk/express";
 import sql from "./db.js";
 import { thumb } from "./mobileProfile.js";
-import { requiredAdmin } from "../middleware/clerkAuth.js";
+import { requireAuth } from "../middleware/clerkAuth.js";
 
 // false: every testimony waits for your approval before it appears.
 // true: a verified buyer's testimony that passes the checks goes live straight away.
