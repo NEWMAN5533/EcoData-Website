@@ -1,8 +1,9 @@
 import express from "express";
-
+import { requireAdminEmail } from "../backend/adminEmailAuth";
 
 const mobileAdmin = express.Router();
 const BASE = process.env.ECO_BASE_URL;
+mobileAdmin.use(requireAdminEmail);
 
 async function forward(res, method, path, body) {
   try {
