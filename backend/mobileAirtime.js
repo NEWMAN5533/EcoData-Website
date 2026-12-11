@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import sql from "./db.js";
 
 const SWIFT = "https://api.swiftdata-link.com";
-const AIRTIME_RATE = 1.0195; // customer pays face value plus the 1.95% Paystack fee. Keep equal to the app
+const AIRTIME_RATE = 1.2195; // customer pays face value plus the 1.95% Paystack fee. Keep equal to the app
 const MIN_AIRTIME = 1;
 const MAX_AIRTIME = 500;
 const VENDOR_NET = { mtn: "mtn", telecel: "telecel", airteltigo: "at" };
@@ -247,6 +247,14 @@ export function registerMobileAirtimeRoutes(
       const phone = String(req.body?.phone || "").trim();
       const amount = r2(Number(req.body?.amount));
 
+      const expectedTotal = Number(req.body?.expectedTotal);
+      if (Number.isFinite(expectedTotal) && Math.abs(expectedTotal - airtimeCharge(amount)) > 0.011) {
+        return res.status(409).json({
+          success: false,
+          message: "The price changed. Refresh and try again."
+        });
+      }
+
       if (!VENDOR_NET[network])
         return res
           .status(400)
@@ -462,6 +470,7 @@ export function registerMobileAirtimeRoutes(
             phone: r.phone,
             network: r.network,
             amount: Number(r.amount),
+            charged: Number(r.charged), // What they pays
             status,
             at,
             progress:
