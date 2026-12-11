@@ -2,6 +2,7 @@ import { getAuth } from "@clerk/express";
 import crypto from "node:crypto";
 import sql from "./db.js";
 import { thumb } from "./mobileProfile.js";
+import { requireAdminEmail } from "./adminEmailAuth.js";
 
 // false: every testimony waits for your approval before it appears.
 // true: a verified buyer's testimony that passes the checks goes live straight away.
