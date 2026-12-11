@@ -106,7 +106,7 @@ import { registerMobilePushRoutes } from "./backend/mobilePush.js";
 import { routeFor, swiftOfferFor } from "./backend/deliveryRouting.js";
 import { registerMobileRecipientRoutes } from "./backend/mobileRecipients.js";
 import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
-
+import { registerAdminDiagnostics, registerAdminNotFound, requireAdminEmail } from "./backend/adminAuth.js";
 
 
 
@@ -369,6 +369,14 @@ registerMobileTestimonialRoutes(app);
 registerMobilePushRoutes(app);
 registerMobileNotificationRoutes(app);
 startNotifier(syncSoon);
+
+registerAdminDiagnostics(app);
+registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
+registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
+
+registerAdminNotFound(app);
+
+
 /* =========================================
     SWIFTDATA V2 — BUY DATA
     POST /orders
