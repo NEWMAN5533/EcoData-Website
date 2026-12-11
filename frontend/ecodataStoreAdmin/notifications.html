@@ -1385,6 +1385,273 @@
   src="https://enjoyed-cub-1020.clerk.accounts.dev/npm/@clerk/clerk-js@5/dist/clerk.browser.js"
 ></script>
 
+<script defer>
+
+//====================================
+// MOBILE NOTIFICATIONS & TESTIMONIALS
+//====================================
+const API = "/admin/mobile";
+
+/* ---------- Clerk sign-in ---------- */
+
+// Waits until Clerk's script has loaded
+const waitForClerk = () =>
+  new Promise((resolve) => {
+    const t = setInterval(() => {
+      if (window.Clerk) {
+        clearInterval(t);
+        resolve(window.Clerk);
+      }
+    }, 50);
+  });
+
+async function adminFetch(path, options = {}) {
+  const token = await window.Clerk?.session?.getToken();
+  if (!token) throw new Error("Please sign in with your admin account.");
+
+  let res;
+  try {
+    res = await fetch(API + path, {
+      credentials: "same-origin", // your dashboard's own login cookie still goes along
+      ...options,
+      headers: { "Content-Type": "application/json", "x-clerk-token": token },
+    });
+  } catch {
+    throw new Error("Could not reach the dashboard server.");
+  }
+
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {}
+
+  if (!res.ok || data?.success === false) {
+    console.error("[admin]", options.method || "GET", path, res.status, text.slice(0, 200));
+    throw new Error(
+      data?.message ||
+        (data === null
+          ? `The server answered ${res.status} with a page, not data. The route may not exist.`
+          : `Request failed (${res.status}).`),
+    );
+  }
+  if (data === null) throw new Error("The server sent a page instead of data.");
+  return data;
+}
+
+// Builds an element safely: text goes in as text, never as HTML
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.forEach((k) => n.append(k));
+  return n;
+}
+const when = (ms) => new Date(ms).toLocaleString();
+
+function setStatus(text) {
+  const s = document.getElementById("admin-status");
+  if (s) s.textContent = text;
+}
+
+let started = false; // the sections are loaded once per sign-in
+let checking = false;
+
+// Asks the server "am I an admin?", then loads the sections
+async function checkAdmin() {
+  if (started || checking) return;
+  checking = true;
+  try {
+    const me = await adminFetch("/me");
+    setStatus(`Signed in as ${me.name}`);
+    started = true;
+    loadTestimonials();
+    loadSent();
+  } catch (e) {
+    setStatus(e.message); // for example: "This account is not an admin."
+  } finally {
+    checking = false;
+  }
+}
+
+async function startAdmin() {
+  const clerk = await waitForClerk();
+  await clerk.load();
+
+  // Runs after signing in or out
+  clerk.addListener(({ user }) => {
+    if (user) checkAdmin();
+    else {
+      started = false;
+      setStatus("Sign in with your admin account.");
+    }
+  });
+
+  if (clerk.user) checkAdmin();
+  else {
+    setStatus("Sign in with your admin account.");
+    clerk.openSignIn({});
+  }
+}
+
+/* ---------- Testimonials ---------- */
+let tStatus = "pending";
+
+function testimonialCard(t) {
+  const avatar = t.photo
+    ? el("img", {
+        src: t.photo,
+        alt: "",
+        width: 48,
+        height: 48,
+        style: "border-radius:50%;object-fit:cover",
+      })
+    : el("div", {
+        textContent: (t.name[0] || "?").toUpperCase(),
+        style:
+          "width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e5e7eb",
+      });
+
+  const act = (label, action) =>
+    el("button", { type: "button", textContent: label, onclick: () => review(t.id, action) });
+  const buttons =
+    t.status === "pending"
+      ? [act("Approve", "approve"), act("Reject", "reject")]
+      : t.status === "approved"
+        ? [act("Unpublish", "reject")]
+        : [act("Approve", "approve")];
+
+  return el(
+    "div",
+    {
+      className: "t-card",
+      style: "display:flex;gap:12px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0",
+    },
+    avatar,
+    el(
+      "div",
+      { style: "flex:1" },
+      el("strong", { textContent: t.name }),
+      el("span", { textContent: `  ${t.email || ""}`, style: "color:#6b7280;font-size:12px" }),
+      el("div", { textContent: "★".repeat(t.rating) + "☆".repeat(5 - t.rating) }),
+      el("p", { textContent: t.message }),
+      el("small", { textContent: when(t.at), style: "color:#6b7280" }),
+    ),
+    el("div", { style: "display:flex;flex-direction:column;gap:6px" }, ...buttons),
+  );
+}
+
+async function loadTestimonials() {
+  const box = document.getElementById("t-list");
+  box.replaceChildren(el("p", { textContent: "Loading…" }));
+  try {
+    const { items = [] } = await adminFetch(`/testimonials?status=${tStatus}`);
+    box.replaceChildren(
+      ...(items.length ? items.map(testimonialCard) : [el("p", { textContent: "Nothing here." })]),
+    );
+  } catch (e) {
+    box.replaceChildren(el("p", { textContent: e.message }));
+  }
+}
+
+async function review(id, action) {
+  try {
+    await adminFetch(`/testimonials/${encodeURIComponent(id)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    });
+    loadTestimonials();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+document.querySelectorAll("#t-tabs button").forEach((b) => {
+  b.onclick = () => {
+    tStatus = b.dataset.status;
+    document.querySelectorAll("#t-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    loadTestimonials();
+  };
+});
+
+/* ---------- Notifications ---------- */
+const form = document.getElementById("n-form");
+
+// Elements are read through form.elements, because form.title would be the title attribute, not the input
+form.elements.audience.onchange = () => {
+  form.elements.email.hidden = form.elements.audience.value !== "user";
+};
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const out = document.getElementById("n-result");
+  const f = form.elements;
+  out.textContent = "Sending…";
+  try {
+    await adminFetch("/notifications", {
+      method: "POST",
+      body: JSON.stringify({
+        audience: f.audience.value,
+        email: f.email.value,
+        title: f.title.value,
+        body: f.message.value,
+        route: f.route.value || undefined,
+        type: "promo",
+      }),
+    });
+    out.textContent = "Sent.";
+    form.reset();
+    f.email.hidden = true;
+    loadSent();
+  } catch (err) {
+    out.textContent = err.message;
+  }
+};
+
+async function loadSent() {
+  const box = document.getElementById("n-list");
+  try {
+    const { items = [], totalUsers = 0 } = await adminFetch("/notifications");
+    box.replaceChildren(
+      ...(items.length
+        ? items.map((n) =>
+            el(
+              "div",
+              { style: "display:flex;gap:12px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0" },
+              el(
+                "div",
+                { style: "flex:1" },
+                el("strong", { textContent: n.title }),
+                el("p", { textContent: n.body, style: "margin:4px 0" }),
+                el("small", {
+                  textContent: `${n.audience} · ${n.audience === "Everyone" ? `read by ${n.reads} of ${totalUsers}` : `read by ${n.reads}`} · ${when(n.at)} · ${n.by}`,
+                  style: "color:#6b7280",
+                }),
+              ),
+              el("button", {
+                type: "button",
+                textContent: "Delete",
+                onclick: async () => {
+                  if (!confirm("Delete this notification for everyone?")) return;
+                  try {
+                    await adminFetch(`/notifications/${encodeURIComponent(n.id)}`, { method: "DELETE" });
+                    loadSent();
+                  } catch (err) {
+                    alert(err.message);
+                  }
+                },
+              }),
+            ),
+          )
+        : [el("p", { textContent: "Nothing sent yet." })]),
+    );
+  } catch (e) {
+    box.replaceChildren(el("p", { textContent: e.message }));
+  }
+}
+
+// Everything above is defined. Now sign in, and the sections load once the admin is confirmed.
+startAdmin();
+</script>
+
   <script src="js/admin.js"></script>
   <script src="js/notifications.js"></script>
 
