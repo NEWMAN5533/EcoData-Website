@@ -142,6 +142,10 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "frontend")));
 
+
+// ecodata store upp.use()
+app.use(initializeClerk);
+
 // ROUTES
 app.use("/api/validate-recipient", validateRecipientRoute);
 app.use("/api/restrictions/validate", restrictionsRoute);
@@ -190,8 +194,7 @@ app.use("/api/v2/orders/status", swiftDataOrderStatusPolling);
 app.use("/api/vouchers", getVoucherRouter);
 app.use("/api/vouchers", postVoucherRouter);
 
-// ecodata store upp.use()
-app.use(initializeClerk);
+
 
 //========================
 // VENDOR MANAGEMENT ROUTES
