@@ -1,7 +1,6 @@
 import { getAuth } from "@clerk/express";
-import { sendPush } from "./mobilePush.js"
-import crypto from "node:crypto";
 import sql from "./db.js";
+import { sendPush } from "./mobilePush.js";
 
 // Automatic notices only start from this moment, so old orders and members do not flood anyone
 const AUTO_START = "2026-11-30T00:00:00Z";
@@ -59,7 +58,8 @@ const TEMPLATES = {
   }),
 };
 
-// Saves a batch of notices. A notice whose key already exists is skipped.
+// Saves a batch of notices. A notice whose key already exists is skipped,
+// and only the notices that were really created are pushed, so nothing is ever sent twice.
 async function insertNotices(rows) {
   if (!rows.length) return;
   const inserted = await sql`
@@ -77,16 +77,22 @@ async function insertNotices(rows) {
     ON CONFLICT (dedupe_key) DO NOTHING
     RETURNING id, clerk_user_id, type, title, body, route`;
 
-  // Only notices that were really created are pushed
   sendPush(
-    inserted.map((r) => ({ userId: r.clerk_user_id, id: String(r.id), type: r.type, title: r.title, body: r.body, route: r.route })),
+    inserted.map((r) => ({
+      userId: r.clerk_user_id,
+      id: String(r.id),
+      type: r.type,
+      title: r.title,
+      body: r.body,
+      route: r.route,
+    })),
   ).catch((e) => console.error("[push] send failed:", e.message));
 }
 
 let lastRun = 0;
 let busy = false;
 
-// Creates the automatic notices that are due. At most once every 15 seconds.
+// Creates the automatic notices that are due. At most once every 15 seconds, unless forced.
 export async function runNotifier({ force = false } = {}) {
   if (busy || (!force && Date.now() - lastRun < 15_000)) return;
   busy = true;
@@ -149,24 +155,12 @@ export async function runNotifier({ force = false } = {}) {
   }
 }
 
-// PIECE 2: the admin helper goes here
-// Only your dashboard's server may call the admin routes: the request must carry the secret
-const adminOk = (req) => {
-  const secret = Buffer.from(process.env.CRON_SECRET || "");
-  const sent = Buffer.from(String(req.headers["x-cron-secret"] || ""));
-  return (
-    secret.length > 0 &&
-    secret.length === sent.length &&
-    crypto.timingSafeEqual(secret, sent)
-  );
-};
-
-// Also creates the automatic notices every 2 minutes, so they exist even when nobody has the app open
-// Every 20 seconds: check open orders with the vendors, then create (and push) any notice that is due
+// Every 20 seconds: check open orders with the vendors, then create (and push) any notice that is due.
+// This is what notices a delivery even when nobody has the app open.
 export function startNotifier(syncOrders) {
   const tick = async () => {
     try {
-      await syncOrders?.(); // notices deliveries even when nobody has the app open
+      await syncOrders?.();
       await runNotifier({ force: true });
     } catch (e) {
       console.error("[notifications] run failed:", e.message);
@@ -176,7 +170,19 @@ export function startNotifier(syncOrders) {
   setInterval(tick, 20_000);
 }
 
-export function registerMobileNotificationRoutes(app) {
+export function registerMobileNotificationRoutes(app, { adminGuard } = {}) {
+  // Admin routes only work behind the admin check. If none is given they refuse everybody.
+  const admin =
+    adminGuard ??
+    ((req, res) => {
+      console.error(
+        "[admin] refused: no adminGuard was given to registerMobileNotificationRoutes",
+      );
+      return res
+        .status(503)
+        .json({ success: false, message: "Admin routes are disabled." });
+    });
+
   // The user's notifications: their own, plus announcements made since they joined
   app.get("/api/mobile/notifications", async (req, res) => {
     try {
@@ -217,10 +223,12 @@ export function registerMobileNotificationRoutes(app) {
       });
     } catch (error) {
       console.error("[EcoData mobile notifications]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Unable to load your notifications right now.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Unable to load your notifications right now.",
+        });
     }
   });
 
@@ -264,17 +272,19 @@ export function registerMobileNotificationRoutes(app) {
       return res.json({ success: true });
     } catch (error) {
       console.error("[EcoData mobile notifications read]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Unable to update your notifications right now.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Unable to update your notifications right now.",
+        });
     }
   });
 
-  // PIECE 2: the admin routes go here
+  // ---------------- Admin ----------------
+
   // Send an announcement. { audience: "all" } reaches every user, { audience: "user", email } reaches one.
-  app.post("/api/internal/notifications", async (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ success: false });
+  app.post("/api/internal/notifications", admin, async (req, res) => {
     try {
       const title = String(req.body?.title || "").trim();
       const body = String(req.body?.body || "").trim();
@@ -300,7 +310,7 @@ export function registerMobileNotificationRoutes(app) {
           .json({ success: false, message: "That screen is not available." });
 
       const type = TYPES.has(req.body?.type) ? req.body.type : "system";
-      const by = String(req.body?.by || "admin").slice(0, 60);
+      const by = String(req.admin?.name || "admin").slice(0, 60); // the signed-in admin, never taken from the request
 
       let target = null; // empty = everyone
       if (req.body?.audience === "user") {
@@ -316,19 +326,22 @@ export function registerMobileNotificationRoutes(app) {
         target = u.clerk_user_id;
       }
 
-
       const [row] = await sql`
         INSERT INTO notifications (clerk_user_id, type, title, body, route, created_by)
         VALUES (${target}, ${type}, ${title}, ${body}, ${route}, ${by})
         RETURNING id`;
 
-      // Empty target = every phone
-      sendPush([{ userId: target, id: String(row.id), type, title, body, route }]).catch((e) => console.error("[push] send failed:", e.message));
+      console.log(
+        `[admin] notification ${String(row.id).slice(0, 8)} sent to ${target ? "one user" : "everyone"} by ${by}`,
+      );
+
+      // An empty target means every phone
+      sendPush([
+        { userId: target, id: String(row.id), type, title, body, route },
+      ]).catch((e) => console.error("[push] send failed:", e.message));
       return res.json({ success: true, id: String(row.id) });
-
-
     } catch (error) {
-      console.error("[notifications] send failed:", error.message);
+      console.error("[admin] notification send failed:", error.message);
       return res
         .status(500)
         .json({ success: false, message: "Could not send the notification." });
@@ -336,8 +349,7 @@ export function registerMobileNotificationRoutes(app) {
   });
 
   // What admins sent, with how many people have read each
-  app.get("/api/internal/notifications", async (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ success: false });
+  app.get("/api/internal/notifications", admin, async (req, res) => {
     try {
       const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
       const [rows, total] = await Promise.all([
@@ -352,6 +364,7 @@ export function registerMobileNotificationRoutes(app) {
         sql`SELECT COUNT(*)::int AS n FROM public.ecodata_users`,
       ]);
 
+      console.log(`[admin] notifications list -> ${rows.length}`);
       return res.json({
         success: true,
         totalUsers: total[0]?.n ?? 0,
@@ -368,22 +381,37 @@ export function registerMobileNotificationRoutes(app) {
         })),
       });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      console.error("[admin] notifications list failed:", error.message);
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not load the notifications." });
     }
   });
 
   // Take one down (an admin's own notices only, never the automatic ones)
-  app.delete("/api/internal/notifications/:id", async (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ success: false });
+  app.delete("/api/internal/notifications/:id", admin, async (req, res) => {
     try {
       const id = String(req.params.id || "");
       if (!UUID.test(id))
         return res.status(400).json({ success: false, message: "Invalid id." });
+
       const r =
         await sql`DELETE FROM notifications WHERE id = ${id} AND created_by <> 'system' RETURNING id`;
-      return res.status(r.length ? 200 : 404).json({ success: r.length > 0 });
+      console.log(
+        `[admin] notification ${id.slice(0, 8)} delete (${r.length ? "ok" : "not found"}) by ${req.admin?.name}`,
+      );
+      return res.status(r.length ? 200 : 404).json({
+        success: r.length > 0,
+        message: r.length ? undefined : "Notification not found.",
+      });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      console.error("[admin] notification delete failed:", error.message);
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Could not delete the notification.",
+        });
     }
   });
 }

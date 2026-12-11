@@ -1,8 +1,6 @@
 import { getAuth } from "@clerk/express";
-import crypto from "node:crypto";
 import sql from "./db.js";
 import { thumb } from "./mobileProfile.js";
-import { requireAdminEmail } from "./adminEmailAuth.js";
 
 // false: every testimony waits for your approval before it appears.
 // true: a verified buyer's testimony that passes the checks goes live straight away.
@@ -52,21 +50,21 @@ async function isVerifiedBuyer(userId) {
   return r.length > 0;
 }
 
-// PIECE 2: the approval helper goes here
-// Only you can approve: the request must carry your secret
-const adminOk = (req) => {
-  const secret = Buffer.from(process.env.CRON_SECRET || "");
-  const sent = Buffer.from(String(req.headers["x-cron-secret"] || ""));
-  return (
-    secret.length > 0 &&
-    secret.length === sent.length &&
-    crypto.timingSafeEqual(secret, sent)
-  );
-};
-
 const lastSend = new Map();
 
-export function registerMobileTestimonialRoutes(app) {
+export function registerMobileTestimonialRoutes(app, { adminGuard } = {}) {
+  // Admin routes only work behind the admin check. If none is given they refuse everybody.
+  const admin =
+    adminGuard ??
+    ((req, res) => {
+      console.error(
+        "[admin] refused: no adminGuard was given to registerMobileTestimonialRoutes",
+      );
+      return res
+        .status(503)
+        .json({ success: false, message: "Admin routes are disabled." });
+    });
+
   // The approved testimonies for the Home screen. Public, kept for a minute.
   app.get("/api/mobile/testimonials", async (req, res) => {
     try {
@@ -92,10 +90,12 @@ export function registerMobileTestimonialRoutes(app) {
       });
     } catch (error) {
       console.error("[EcoData mobile testimonials]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Unable to load testimonials right now.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Unable to load testimonials right now.",
+        });
     }
   });
 
@@ -127,10 +127,12 @@ export function registerMobileTestimonialRoutes(app) {
       });
     } catch (error) {
       console.error("[EcoData mobile testimonials mine]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Unable to load your testimony right now.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Unable to load your testimony right now.",
+        });
     }
   });
 
@@ -144,28 +146,34 @@ export function registerMobileTestimonialRoutes(app) {
           .json({ success: false, message: "Please sign in to continue." });
 
       if (Date.now() - (lastSend.get(userId) || 0) < 30_000) {
-        return res.status(429).json({
-          success: false,
-          message: "Please wait a little before sending again.",
-        });
+        return res
+          .status(429)
+          .json({
+            success: false,
+            message: "Please wait a little before sending again.",
+          });
       }
 
       const rating = Number(req.body?.rating);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-        return res.status(400).json({
-          success: false,
-          message: "Choose a rating from 1 to 5 stars.",
-        });
+        return res
+          .status(400)
+          .json({
+            success: false,
+            message: "Choose a rating from 1 to 5 stars.",
+          });
       }
       const c = clean(req.body?.message);
       if (c.error)
         return res.status(400).json({ success: false, message: c.error });
 
       if (!(await isVerifiedBuyer(userId))) {
-        return res.status(403).json({
-          success: false,
-          message: "Make your first purchase to share your experience.",
-        });
+        return res
+          .status(403)
+          .json({
+            success: false,
+            message: "Make your first purchase to share your experience.",
+          });
       }
 
       if (lastSend.size > 5000) lastSend.clear();
@@ -181,13 +189,18 @@ export function registerMobileTestimonialRoutes(app) {
               approved_at = EXCLUDED.approved_at, updated_at = NOW()
         RETURNING status`;
 
+      console.log(
+        `[testimonials] saved for ...${userId.slice(-6)}, status ${row.status}`,
+      );
       return res.json({ success: true, status: row.status });
     } catch (error) {
       console.error("[EcoData mobile testimonials send]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Could not send your testimony. Please try again.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Could not send your testimony. Please try again.",
+        });
     }
   });
 
@@ -204,19 +217,25 @@ export function registerMobileTestimonialRoutes(app) {
       return res.json({ success: true });
     } catch (error) {
       console.error("[EcoData mobile testimonials remove]", error.message);
-      return res.status(500).json({
-        success: false,
-        message: "Could not remove your testimony. Please try again.",
-      });
+      return res
+        .status(500)
+        .json({
+          success: false,
+          message: "Could not remove your testimony. Please try again.",
+        });
     }
   });
 
-  // PIECE 2: the approval routes go here
-// The testimonies for the dashboard: ?status=pending (default), approved or rejected
-  app.get("/api/internal/testimonials", async (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ success: false });
+  // ---------------- Admin ----------------
+
+  // The testimonies for the dashboard: ?status=pending (default), approved or rejected
+  app.get("/api/internal/testimonials", admin, async (req, res) => {
     try {
-      const status = ["pending", "approved", "rejected"].includes(String(req.query.status)) ? String(req.query.status) : "pending";
+      const status = ["pending", "approved", "rejected"].includes(
+        String(req.query.status),
+      )
+        ? String(req.query.status)
+        : "pending";
       const rows = await sql`
         SELECT t.id, t.message, t.rating, t.status, t.created_at, t.updated_at, u.full_name, u.email, u.photo_url
         FROM testimonials t
@@ -225,6 +244,7 @@ export function registerMobileTestimonialRoutes(app) {
         ORDER BY t.updated_at DESC
         LIMIT 100`;
 
+      console.log(`[admin] testimonials list: ${status} -> ${rows.length}`);
       return res.json({
         success: true,
         items: rows.map((r) => ({
@@ -239,13 +259,15 @@ export function registerMobileTestimonialRoutes(app) {
         })),
       });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      console.error("[admin] testimonials list failed:", error.message);
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not load the testimonials." });
     }
   });
 
   // Approve or reject one: body { "action": "approve" } or { "action": "reject" }
-  app.post("/api/internal/testimonials/:id/review", async (req, res) => {
-    if (!adminOk(req)) return res.status(401).json({ success: false });
+  app.post("/api/internal/testimonials/:id/review", admin, async (req, res) => {
     try {
       const id = String(req.params.id || "");
       if (!/^[0-9a-f-]{36}$/i.test(id))
@@ -267,11 +289,20 @@ export function registerMobileTestimonialRoutes(app) {
         SET status = ${action}, approved_at = ${action === "approved" ? new Date().toISOString() : null}, updated_at = NOW()
         WHERE id = ${id}
         RETURNING id`;
-      return res
-        .status(r.length ? 200 : 404)
-        .json({ success: r.length > 0, status: action });
+
+      console.log(
+        `[admin] testimonial ${id.slice(0, 8)} -> ${action} (${r.length ? "ok" : "not found"}) by ${req.admin?.name}`,
+      );
+      return res.status(r.length ? 200 : 404).json({
+        success: r.length > 0,
+        status: action,
+        message: r.length ? undefined : "Testimonial not found.",
+      });
     } catch (error) {
-      return res.status(500).json({ success: false, message: error.message });
+      console.error("[admin] testimonial review failed:", error.message);
+      return res
+        .status(500)
+        .json({ success: false, message: "Could not update the testimonial." });
     }
   });
 }
