@@ -3,13 +3,11 @@
 // DEMO VERSION
 // ==========================================
 
-
 // ==========================================
 // DEMO DATA
 // ==========================================
 
 let notifications = [
-
   {
     id: "NOT-10001",
     title: "New order received",
@@ -18,40 +16,37 @@ let notifications = [
     type: "order",
     priority: "high",
     read: false,
-    date: "2026-09-22T10:42:00"
+    date: "2026-09-22T10:42:00",
   },
 
   {
     id: "NOT-10002",
     title: "Payment completed",
-    message:
-      "Payment PAY-10045 was successfully verified through Paystack.",
+    message: "Payment PAY-10045 was successfully verified through Paystack.",
     type: "payment",
     priority: "normal",
     read: false,
-    date: "2026-09-22T10:31:00"
+    date: "2026-09-22T10:31:00",
   },
 
   {
     id: "NOT-10003",
     title: "New user registered",
-    message:
-      "A new user has created an EcoData account.",
+    message: "A new user has created an EcoData account.",
     type: "user",
     priority: "normal",
     read: true,
-    date: "2026-09-22T09:55:00"
+    date: "2026-09-22T09:55:00",
   },
 
   {
     id: "NOT-10004",
     title: "Express order delivered",
-    message:
-      "Order ED-78432 has been successfully delivered to the recipient.",
+    message: "Order ED-78432 has been successfully delivered to the recipient.",
     type: "order",
     priority: "normal",
     read: true,
-    date: "2026-09-22T09:34:00"
+    date: "2026-09-22T09:34:00",
   },
 
   {
@@ -62,7 +57,7 @@ let notifications = [
     type: "marketplace",
     priority: "normal",
     read: false,
-    date: "2026-09-22T08:47:00"
+    date: "2026-09-22T08:47:00",
   },
 
   {
@@ -73,7 +68,7 @@ let notifications = [
     type: "payment",
     priority: "high",
     read: false,
-    date: "2026-09-21T22:18:00"
+    date: "2026-09-21T22:18:00",
   },
 
   {
@@ -84,7 +79,7 @@ let notifications = [
     type: "system",
     priority: "low",
     read: true,
-    date: "2026-09-21T20:05:00"
+    date: "2026-09-21T20:05:00",
   },
 
   {
@@ -95,7 +90,7 @@ let notifications = [
     type: "order",
     priority: "high",
     read: false,
-    date: "2026-09-21T18:42:00"
+    date: "2026-09-21T18:42:00",
   },
 
   {
@@ -106,44 +101,39 @@ let notifications = [
     type: "marketplace",
     priority: "normal",
     read: true,
-    date: "2026-09-21T16:20:00"
+    date: "2026-09-21T16:20:00",
   },
 
   {
     id: "NOT-10010",
     title: "User profile updated",
-    message:
-      "A user has updated their account profile information.",
+    message: "A user has updated their account profile information.",
     type: "user",
     priority: "low",
     read: true,
-    date: "2026-09-21T14:12:00"
+    date: "2026-09-21T14:12:00",
   },
 
   {
     id: "NOT-10011",
     title: "Vendor connection restored",
-    message:
-      "The data vendor connection is responding normally again.",
+    message: "The data vendor connection is responding normally again.",
     type: "system",
     priority: "high",
     read: false,
-    date: "2026-09-21T12:41:00"
+    date: "2026-09-21T12:41:00",
   },
 
   {
     id: "NOT-10012",
     title: "Successful withdrawal",
-    message:
-      "A seller withdrawal request has been successfully processed.",
+    message: "A seller withdrawal request has been successfully processed.",
     type: "payment",
     priority: "normal",
     read: true,
-    date: "2026-09-21T10:28:00"
-  }
-
+    date: "2026-09-21T10:28:00",
+  },
 ];
-
 
 // ==========================================
 // STATE
@@ -155,24 +145,19 @@ const notificationsPerPage = 8;
 
 let selectedNotificationId = null;
 
-
 // ==========================================
 // DOM READY
 // ==========================================
 
 document.addEventListener("DOMContentLoaded", () => {
-
   initializeNotifications();
-
 });
-
 
 // ==========================================
 // INITIALIZE
 // ==========================================
 
 function initializeNotifications() {
-
   setupNotificationFilters();
 
   setupNotificationActions();
@@ -180,88 +165,57 @@ function initializeNotifications() {
   setupNotificationDrawer();
 
   renderNotifications();
-
 }
-
 
 // ==========================================
 // FILTERS
 // ==========================================
 
 function setupNotificationFilters() {
+  const searchInput = document.getElementById("notificationSearch");
 
-  const searchInput =
-    document.getElementById("notificationSearch");
+  const typeFilter = document.getElementById("notificationTypeFilter");
 
-  const typeFilter =
-    document.getElementById("notificationTypeFilter");
+  const statusFilter = document.getElementById("notificationStatusFilter");
 
-  const statusFilter =
-    document.getElementById("notificationStatusFilter");
+  const priorityFilter = document.getElementById("notificationPriorityFilter");
 
-  const priorityFilter =
-    document.getElementById("notificationPriorityFilter");
-
-  const clearButton =
-    document.getElementById("clearNotificationFilters");
-
+  const clearButton = document.getElementById("clearNotificationFilters");
 
   if (searchInput) {
-
     searchInput.addEventListener("input", () => {
-
       currentNotificationPage = 1;
 
       renderNotifications();
-
     });
-
   }
-
 
   if (typeFilter) {
-
     typeFilter.addEventListener("change", () => {
-
       currentNotificationPage = 1;
 
       renderNotifications();
-
     });
-
   }
-
 
   if (statusFilter) {
-
     statusFilter.addEventListener("change", () => {
-
       currentNotificationPage = 1;
 
       renderNotifications();
-
     });
-
   }
-
 
   if (priorityFilter) {
-
     priorityFilter.addEventListener("change", () => {
-
       currentNotificationPage = 1;
 
       renderNotifications();
-
     });
-
   }
 
-
   if (clearButton) {
-
     clearButton.addEventListener("click", () => {
-
       if (searchInput) {
         searchInput.value = "";
       }
@@ -281,96 +235,58 @@ function setupNotificationFilters() {
       currentNotificationPage = 1;
 
       renderNotifications();
-
     });
-
   }
-
 }
-
 
 // ==========================================
 // ACTIONS
 // ==========================================
 
 function setupNotificationActions() {
+  const refreshButton = document.getElementById("refreshNotifications");
 
-  const refreshButton =
-    document.getElementById("refreshNotifications");
+  const markAllButton = document.getElementById("markAllNotificationsRead");
 
-  const markAllButton =
-    document.getElementById("markAllNotificationsRead");
-
-  const clearButton =
-    document.getElementById("clearNotifications");
-
+  const clearButton = document.getElementById("clearNotifications");
 
   if (refreshButton) {
-
     refreshButton.addEventListener("click", () => {
-
       refreshButton.classList.add("is-loading");
 
       setTimeout(() => {
-
         renderNotifications();
 
         refreshButton.classList.remove("is-loading");
 
-        showNotificationMessage(
-          "Notifications refreshed."
-        );
-
+        showNotificationMessage("Notifications refreshed.");
       }, 450);
-
     });
-
   }
 
-
   if (markAllButton) {
-
     markAllButton.addEventListener("click", () => {
-
-      notifications.forEach(notification => {
-
+      notifications.forEach((notification) => {
         notification.read = true;
-
       });
 
       renderNotifications();
 
-      showNotificationMessage(
-        "All notifications marked as read."
-      );
-
+      showNotificationMessage("All notifications marked as read.");
     });
-
   }
 
-
   if (clearButton) {
-
     clearButton.addEventListener("click", () => {
-
       if (!notifications.length) {
-
-        showNotificationMessage(
-          "There are no notifications to clear."
-        );
+        showNotificationMessage("There are no notifications to clear.");
 
         return;
-
       }
 
-
-      const confirmed =
-        window.confirm(
-          "Clear all notifications?"
-        );
+      const confirmed = window.confirm("Clear all notifications?");
 
       if (!confirmed) return;
-
 
       notifications = [];
 
@@ -378,141 +294,78 @@ function setupNotificationActions() {
 
       renderNotifications();
 
-      showNotificationMessage(
-        "All notifications have been cleared."
-      );
-
+      showNotificationMessage("All notifications have been cleared.");
     });
-
   }
-
 }
-
 
 // ==========================================
 // FILTERED DATA
 // ==========================================
 
 function getFilteredNotifications() {
-
   const search =
-    document
-      .getElementById("notificationSearch")
-      ?.value
-      .trim()
-      .toLowerCase() || "";
-
+    document.getElementById("notificationSearch")?.value.trim().toLowerCase() ||
+    "";
 
   const type =
-    document
-      .getElementById("notificationTypeFilter")
-      ?.value || "all";
-
+    document.getElementById("notificationTypeFilter")?.value || "all";
 
   const status =
-    document
-      .getElementById("notificationStatusFilter")
-      ?.value || "all";
-
+    document.getElementById("notificationStatusFilter")?.value || "all";
 
   const priority =
-    document
-      .getElementById("notificationPriorityFilter")
-      ?.value || "all";
+    document.getElementById("notificationPriorityFilter")?.value || "all";
 
-
-  return notifications.filter(notification => {
-
+  return notifications.filter((notification) => {
     const matchesSearch =
       !search ||
       notification.title.toLowerCase().includes(search) ||
       notification.message.toLowerCase().includes(search) ||
       notification.id.toLowerCase().includes(search);
 
-
-    const matchesType =
-      type === "all" ||
-      notification.type === type;
-
+    const matchesType = type === "all" || notification.type === type;
 
     const matchesStatus =
       status === "all" ||
       (status === "read" && notification.read) ||
       (status === "unread" && !notification.read);
 
-
     const matchesPriority =
-      priority === "all" ||
-      notification.priority === priority;
+      priority === "all" || notification.priority === priority;
 
-
-    return (
-      matchesSearch &&
-      matchesType &&
-      matchesStatus &&
-      matchesPriority
-    );
-
+    return matchesSearch && matchesType && matchesStatus && matchesPriority;
   });
-
 }
-
 
 // ==========================================
 // RENDER
 // ==========================================
 
 function renderNotifications() {
-
   updateNotificationStats();
 
+  const filtered = getFilteredNotifications();
 
-  const filtered =
-    getFilteredNotifications();
+  const tableBody = document.getElementById("notificationTableBody");
 
-
-  const tableBody =
-    document.getElementById(
-      "notificationTableBody"
-    );
-
-
-  const resultCount =
-    document.getElementById(
-      "notificationResultCount"
-    );
-
+  const resultCount = document.getElementById("notificationResultCount");
 
   if (!tableBody) return;
 
+  const total = filtered.length;
 
-  const total =
-    filtered.length;
+  const start = (currentNotificationPage - 1) * notificationsPerPage;
 
+  const end = start + notificationsPerPage;
 
-  const start =
-    (currentNotificationPage - 1) *
-    notificationsPerPage;
-
-
-  const end =
-    start + notificationsPerPage;
-
-
-  const pageItems =
-    filtered.slice(start, end);
-
+  const pageItems = filtered.slice(start, end);
 
   if (resultCount) {
-
-    resultCount.textContent =
-      `Showing ${total} notification${total === 1 ? "" : "s"}`;
-
+    resultCount.textContent = `Showing ${total} notification${total === 1 ? "" : "s"}`;
   }
 
-
   if (!pageItems.length) {
-
     tableBody.innerHTML = `
 
       <tr>
@@ -536,44 +389,23 @@ function renderNotifications() {
       </tr>
 
     `;
-
   } else {
-
-    tableBody.innerHTML =
-      pageItems
-        .map(createNotificationRow)
-        .join("");
-
+    tableBody.innerHTML = pageItems.map(createNotificationRow).join("");
   }
-
 
   setupNotificationRowActions();
 
-
-  renderNotificationPagination(
-    total
-  );
-
+  renderNotificationPagination(total);
 }
-
 
 // ==========================================
 // CREATE TABLE ROW
 // ==========================================
 
 function createNotificationRow(notification) {
+  const icon = getNotificationIcon(notification.type);
 
-  const icon =
-    getNotificationIcon(
-      notification.type
-    );
-
-
-  const date =
-    formatNotificationDate(
-      notification.date
-    );
-
+  const date = formatNotificationDate(notification.date);
 
   return `
 
@@ -611,9 +443,7 @@ function createNotificationRow(notification) {
 
         <span class="notification-type-badge">
 
-          ${escapeHTML(
-            notification.type
-          )}
+          ${escapeHTML(notification.type)}
 
         </span>
 
@@ -629,9 +459,7 @@ function createNotificationRow(notification) {
           "
         >
 
-          ${escapeHTML(
-            notification.priority
-          )}
+          ${escapeHTML(notification.priority)}
 
         </span>
 
@@ -649,15 +477,11 @@ function createNotificationRow(notification) {
 
           <i
             class="
-              ${notification.read
-                ? "ri-mail-open-line"
-                : "ri-mail-unread-line"}
+              ${notification.read ? "ri-mail-open-line" : "ri-mail-unread-line"}
             "
           ></i>
 
-          ${notification.read
-            ? "Read"
-            : "Unread"}
+          ${notification.read ? "Read" : "Unread"}
 
         </span>
 
@@ -697,136 +521,70 @@ function createNotificationRow(notification) {
     </tr>
 
   `;
-
 }
-
 
 // ==========================================
 // ROW ACTIONS
 // ==========================================
 
 function setupNotificationRowActions() {
+  document.querySelectorAll(".notification-view-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.notificationId;
 
-  document
-    .querySelectorAll(
-      ".notification-view-button"
-    )
-    .forEach(button => {
-
-      button.addEventListener(
-        "click",
-        () => {
-
-          const id =
-            button.dataset.notificationId;
-
-          openNotificationDrawer(id);
-
-        }
-      );
-
+      openNotificationDrawer(id);
     });
-
+  });
 }
-
 
 // ==========================================
 // STATS
 // ==========================================
 
 function updateNotificationStats() {
+  const total = notifications.length;
 
-  const total =
-    notifications.length;
+  const unread = notifications.filter(
+    (notification) => !notification.read,
+  ).length;
 
+  const orders = notifications.filter(
+    (notification) => notification.type === "order",
+  ).length;
 
-  const unread =
-    notifications.filter(
-      notification => !notification.read
-    ).length;
+  const payments = notifications.filter(
+    (notification) => notification.type === "payment",
+  ).length;
 
+  const system = notifications.filter(
+    (notification) => notification.type === "system",
+  ).length;
 
-  const orders =
-    notifications.filter(
-      notification =>
-        notification.type === "order"
-    ).length;
+  setText("totalNotifications", total.toLocaleString());
 
+  setText("unreadNotifications", unread.toLocaleString());
 
-  const payments =
-    notifications.filter(
-      notification =>
-        notification.type === "payment"
-    ).length;
+  setText("orderNotifications", orders.toLocaleString());
 
+  setText("paymentNotifications", payments.toLocaleString());
 
-  const system =
-    notifications.filter(
-      notification =>
-        notification.type === "system"
-    ).length;
-
-
-  setText(
-    "totalNotifications",
-    total.toLocaleString()
-  );
-
-  setText(
-    "unreadNotifications",
-    unread.toLocaleString()
-  );
-
-  setText(
-    "orderNotifications",
-    orders.toLocaleString()
-  );
-
-  setText(
-    "paymentNotifications",
-    payments.toLocaleString()
-  );
-
-  setText(
-    "systemNotifications",
-    system.toLocaleString()
-  );
-
+  setText("systemNotifications", system.toLocaleString());
 }
-
 
 // ==========================================
 // PAGINATION
 // ==========================================
 
-function renderNotificationPagination(
-  totalItems
-) {
+function renderNotificationPagination(totalItems) {
+  const container = document.getElementById("notificationPagination");
 
-  const container =
-    document.getElementById(
-      "notificationPagination"
-    );
-
-
-  const info =
-    document.getElementById(
-      "notificationPaginationInfo"
-    );
-
+  const info = document.getElementById("notificationPaginationInfo");
 
   if (!container) return;
 
-
-  const totalPages =
-    Math.ceil(
-      totalItems /
-      notificationsPerPage
-    );
-
+  const totalPages = Math.ceil(totalItems / notificationsPerPage);
 
   if (!totalPages) {
-
     container.innerHTML = "";
 
     if (info) {
@@ -834,42 +592,26 @@ function renderNotificationPagination(
     }
 
     return;
-
   }
 
+  const start = (currentNotificationPage - 1) * notificationsPerPage + 1;
 
-  const start =
-    (currentNotificationPage - 1) *
-    notificationsPerPage + 1;
-
-
-  const end =
-    Math.min(
-      currentNotificationPage *
-      notificationsPerPage,
-      totalItems
-    );
-
+  const end = Math.min(
+    currentNotificationPage * notificationsPerPage,
+    totalItems,
+  );
 
   if (info) {
-
-    info.textContent =
-      `Showing ${start}–${end} of ${totalItems}`;
-
+    info.textContent = `Showing ${start}–${end} of ${totalItems}`;
   }
 
-
   if (totalPages <= 1) {
-
     container.innerHTML = "";
 
     return;
-
   }
 
-
   let html = "";
-
 
   html += `
 
@@ -885,22 +627,14 @@ function renderNotificationPagination(
 
   `;
 
-
-  for (
-    let page = 1;
-    page <= totalPages;
-    page++
-  ) {
-
+  for (let page = 1; page <= totalPages; page++) {
     html += `
 
       <button
         type="button"
         class="
           pagination-number
-          ${page === currentNotificationPage
-            ? "active"
-            : ""}
+          ${page === currentNotificationPage ? "active" : ""}
         "
         data-page="${page}"
       >
@@ -908,9 +642,7 @@ function renderNotificationPagination(
       </button>
 
     `;
-
   }
-
 
   html += `
 
@@ -926,538 +658,269 @@ function renderNotificationPagination(
 
   `;
 
-
   container.innerHTML = html;
 
+  container.querySelectorAll("[data-page]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const page = Number(button.dataset.page);
 
-  container
-    .querySelectorAll(
-      "[data-page]"
-    )
-    .forEach(button => {
+      if (page < 1 || page > totalPages) return;
 
-      button.addEventListener(
-        "click",
-        () => {
+      currentNotificationPage = page;
 
-          const page =
-            Number(
-              button.dataset.page
-            );
-
-
-          if (
-            page < 1 ||
-            page > totalPages
-          ) return;
-
-
-          currentNotificationPage =
-            page;
-
-
-          renderNotifications();
-
-        }
-      );
-
+      renderNotifications();
     });
-
+  });
 }
-
 
 // ==========================================
 // DRAWER
 // ==========================================
 
 function setupNotificationDrawer() {
+  const drawer = document.getElementById("notificationDrawer");
 
-  const drawer =
-    document.getElementById(
-      "notificationDrawer"
-    );
+  const closeButton = document.getElementById("closeNotificationDrawer");
 
+  const drawerCloseButton = document.getElementById("drawerCloseButton");
 
-  const closeButton =
-    document.getElementById(
-      "closeNotificationDrawer"
-    );
-
-
-  const drawerCloseButton =
-    document.getElementById(
-      "drawerCloseButton"
-    );
-
-
-  const markReadButton =
-    document.getElementById(
-      "drawerMarkRead"
-    );
-
+  const markReadButton = document.getElementById("drawerMarkRead");
 
   if (closeButton) {
-
-    closeButton.addEventListener(
-      "click",
-      closeNotificationDrawer
-    );
-
+    closeButton.addEventListener("click", closeNotificationDrawer);
   }
-
 
   if (drawerCloseButton) {
-
-    drawerCloseButton.addEventListener(
-      "click",
-      closeNotificationDrawer
-    );
-
+    drawerCloseButton.addEventListener("click", closeNotificationDrawer);
   }
-
 
   if (drawer) {
-
-    drawer.addEventListener(
-      "click",
-      event => {
-
-        if (
-          event.target === drawer
-        ) {
-
-          closeNotificationDrawer();
-
-        }
-
+    drawer.addEventListener("click", (event) => {
+      if (event.target === drawer) {
+        closeNotificationDrawer();
       }
-    );
-
+    });
   }
-
 
   if (markReadButton) {
-
-    markReadButton.addEventListener(
-      "click",
-      () => {
-
-        if (!selectedNotificationId) {
-          return;
-        }
-
-
-        const notification =
-          notifications.find(
-            item =>
-              item.id ===
-              selectedNotificationId
-          );
-
-
-        if (!notification) return;
-
-
-        notification.read = true;
-
-
-        renderNotifications();
-
-
-        updateNotificationDrawer(
-          notification
-        );
-
-
-        showNotificationMessage(
-          "Notification marked as read."
-        );
-
+    markReadButton.addEventListener("click", () => {
+      if (!selectedNotificationId) {
+        return;
       }
-    );
 
+      const notification = notifications.find(
+        (item) => item.id === selectedNotificationId,
+      );
+
+      if (!notification) return;
+
+      notification.read = true;
+
+      renderNotifications();
+
+      updateNotificationDrawer(notification);
+
+      showNotificationMessage("Notification marked as read.");
+    });
   }
-
 }
-
 
 // ==========================================
 // OPEN DRAWER
 // ==========================================
 
 function openNotificationDrawer(id) {
-
-  const notification =
-    notifications.find(
-      item => item.id === id
-    );
-
+  const notification = notifications.find((item) => item.id === id);
 
   if (!notification) return;
 
-
-  selectedNotificationId =
-    notification.id;
-
+  selectedNotificationId = notification.id;
 
   // Opening a notification marks it read.
   notification.read = true;
 
+  updateNotificationDrawer(notification);
 
-  updateNotificationDrawer(
-    notification
-  );
-
-
-  const drawer =
-    document.getElementById(
-      "notificationDrawer"
-    );
-
+  const drawer = document.getElementById("notificationDrawer");
 
   if (!drawer) return;
 
-
   drawer.classList.add("show");
 
-  drawer.setAttribute(
-    "aria-hidden",
-    "false"
-  );
-
+  drawer.setAttribute("aria-hidden", "false");
 
   renderNotifications();
-
 }
-
 
 // ==========================================
 // UPDATE DRAWER
 // ==========================================
 
-function updateNotificationDrawer(
-  notification
-) {
+function updateNotificationDrawer(notification) {
+  setText("notificationDrawerTitle", "Notification details");
 
-  setText(
-    "notificationDrawerTitle",
-    "Notification details"
-  );
+  setText("notificationDetailHeading", notification.title);
 
+  setText("notificationDetailMessage", notification.message);
 
-  setText(
-    "notificationDetailHeading",
-    notification.title
-  );
+  setText("notificationDetailType", capitalize(notification.type));
 
+  setText("notificationDetailPriority", capitalize(notification.priority));
 
-  setText(
-    "notificationDetailMessage",
-    notification.message
-  );
+  setText("notificationDetailStatus", notification.read ? "Read" : "Unread");
 
+  setText("notificationDetailId", notification.id);
 
-  setText(
-    "notificationDetailType",
-    capitalize(
-      notification.type
-    )
-  );
+  setText("notificationDetailDate", formatFullDate(notification.date));
 
-
-  setText(
-    "notificationDetailPriority",
-    capitalize(
-      notification.priority
-    )
-  );
-
-
-  setText(
-    "notificationDetailStatus",
-    notification.read
-      ? "Read"
-      : "Unread"
-  );
-
-
-  setText(
-    "notificationDetailId",
-    notification.id
-  );
-
-
-  setText(
-    "notificationDetailDate",
-    formatFullDate(
-      notification.date
-    )
-  );
-
-
-  const icon =
-    document.getElementById(
-      "notificationDetailIcon"
-    );
-
+  const icon = document.getElementById("notificationDetailIcon");
 
   if (icon) {
-
-    icon.innerHTML =
-      `<i class="${getNotificationIcon(
-        notification.type
-      )}"></i>`;
-
+    icon.innerHTML = `<i class="${getNotificationIcon(
+      notification.type,
+    )}"></i>`;
   }
 
-
-  const markReadButton =
-    document.getElementById(
-      "drawerMarkRead"
-    );
-
+  const markReadButton = document.getElementById("drawerMarkRead");
 
   if (markReadButton) {
-
-    markReadButton.innerHTML =
-      notification.read
-
-        ? `
+    markReadButton.innerHTML = notification.read
+      ? `
           <i class="ri-mail-open-line"></i>
           Already read
         `
-
-        : `
+      : `
           <i class="ri-check-line"></i>
           Mark as read
         `;
-
   }
-
 }
-
 
 // ==========================================
 // CLOSE DRAWER
 // ==========================================
 
 function closeNotificationDrawer() {
-
-  const drawer =
-    document.getElementById(
-      "notificationDrawer"
-    );
-
+  const drawer = document.getElementById("notificationDrawer");
 
   if (!drawer) return;
 
+  drawer.classList.remove("show");
 
-  drawer.classList.remove(
-    "show"
-  );
+  drawer.setAttribute("aria-hidden", "true");
 
-
-  drawer.setAttribute(
-    "aria-hidden",
-    "true"
-  );
-
-
-  selectedNotificationId =
-    null;
-
+  selectedNotificationId = null;
 }
-
 
 // ==========================================
 // ICONS
 // ==========================================
 
 function getNotificationIcon(type) {
-
   const icons = {
+    order: "ri-shopping-bag-3-line",
 
-    order:
-      "ri-shopping-bag-3-line",
+    payment: "ri-bank-card-line",
 
-    payment:
-      "ri-bank-card-line",
+    user: "ri-user-add-line",
 
-    user:
-      "ri-user-add-line",
+    system: "ri-settings-3-line",
 
-    system:
-      "ri-settings-3-line",
-
-    marketplace:
-      "ri-store-2-line"
-
+    marketplace: "ri-store-2-line",
   };
 
-
-  return (
-    icons[type] ||
-    "ri-notification-3-line"
-  );
-
+  return icons[type] || "ri-notification-3-line";
 }
-
 
 // ==========================================
 // DATE HELPERS
 // ==========================================
 
-function formatNotificationDate(
-  value
-) {
-
-  const date =
-    new Date(value);
-
+function formatNotificationDate(value) {
+  const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-
     return {
       date: "—",
-      time: "—"
+      time: "—",
     };
-
   }
 
-
   return {
+    date: date.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
 
-    date: date.toLocaleDateString(
-      "en-GB",
-      {
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }
-    ),
-
-    time: date.toLocaleTimeString(
-      "en-GB",
-      {
-        hour: "2-digit",
-        minute: "2-digit"
-      }
-    )
-
+    time: date.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
   };
-
 }
 
-
 function formatFullDate(value) {
-
-  const date =
-    new Date(value);
-
+  const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return "—";
   }
 
-
-  return date.toLocaleString(
-    "en-GB",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit"
-    }
-  );
-
+  return date.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
-
 
 // ==========================================
 // HELPERS
 // ==========================================
 
 function capitalize(value) {
-
   if (!value) return "";
 
-  return (
-    value.charAt(0).toUpperCase() +
-    value.slice(1)
-  );
-
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
-
 
 function setText(id, value) {
-
-  const element =
-    document.getElementById(id);
-
+  const element = document.getElementById(id);
 
   if (element) {
-
-    element.textContent =
-      value;
-
+    element.textContent = value;
   }
-
 }
 
-
 function escapeHTML(value) {
-
   return String(value)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
-
 }
-
 
 // ==========================================
 // SNACKBAR
 // ==========================================
 
-function showNotificationMessage(
-  message
-) {
-
-  const snackbar =
-    document.getElementById(
-      "notificationsMessage"
-    );
-
+function showNotificationMessage(message) {
+  const snackbar = document.getElementById("notificationsMessage");
 
   if (!snackbar) return;
 
+  snackbar.textContent = message;
 
-  snackbar.textContent =
-    message;
+  snackbar.classList.add("show");
 
+  clearTimeout(showNotificationMessage.timer);
 
-  snackbar.classList.add(
-    "show"
-  );
-
-
-  clearTimeout(
-    showNotificationMessage.timer
-  );
-
-
-  showNotificationMessage.timer =
-    setTimeout(() => {
-
-      snackbar.classList.remove(
-        "show"
-      );
-
-    }, 2600);
-
+  showNotificationMessage.timer = setTimeout(() => {
+    snackbar.classList.remove("show");
+  }, 2600);
 }
 
 
@@ -1468,22 +931,79 @@ function showNotificationMessage(
 
 
 
-
-
-
-
+//====================================
+// MOBILE NOTIFICATIONS & TESTIMONIALS
+//====================================
 const API = "/admin/mobile";
 
-// If your dashboard sends a token instead of a cookie, add its header here
 async function adminFetch(path, options = {}) {
-  const res = await fetch(API + path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.success === false) throw new Error(data.message || "Request failed");
+  const token = await window.Clerk?.session?.getToken();
+  if (!token) throw new Error("Please sign in with your admin account.");
+
+  let res;
+  try {
+    res = await fetch(API + path, {
+      credentials: "same-origin", // your dashboard's own login cookie still goes along
+      ...options,
+      headers: { "Content-Type": "application/json", "x-clerk-token": token },
+    });
+  } catch {
+    throw new Error("Could not reach the dashboard server.");
+  }
+
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {}
+
+  if (!res.ok || data?.success === false) {
+    console.error(
+      "[admin]",
+      options.method || "GET",
+      path,
+      res.status,
+      text.slice(0, 200),
+    );
+    throw new Error(
+      data?.message ||
+        (data === null
+          ? `The server answered ${res.status} with a page, not data. The route may not exist.`
+          : `Request failed (${res.status}).`),
+    );
+  }
+  if (data === null) throw new Error("The server sent a page instead of data.");
   return data;
 }
+
+
+// Signs in if needed, checks that this account is an admin, then loads the sections
+async function startAdmin() {
+  const status = document.getElementById("admin-status");
+  const clerk = await waitForClerk();
+  await clerk.load();
+
+  if (!clerk.user) {
+    status.textContent = "Sign in with your admin account.";
+    clerk.openSignIn({});
+    return;
+  }
+
+  try {
+    const me = await adminFetch("/me");
+    status.textContent = `Signed in as ${me.name}`;
+    if (!started) {
+      started = true;
+      loadTestimonials();
+      loadSent();
+    }
+  } catch (e) {
+    status.textContent = e.message; // for example: "This account is not an admin."
+  }
+}
+
+startAdmin();
+waitForClerk().then((c) => c.addListener(({ user }) => user && startAdmin())); // runs again right after signing in
 
 // Builds an element safely: text goes in as text, never as HTML
 function el(tag, props = {}, ...kids) {
@@ -1498,27 +1018,59 @@ let tStatus = "pending";
 
 function testimonialCard(t) {
   const avatar = t.photo
-    ? el("img", { src: t.photo, alt: "", width: 48, height: 48, style: "border-radius:50%;object-fit:cover" })
-    : el("div", { textContent: (t.name[0] || "?").toUpperCase(), style: "width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e5e7eb" });
+    ? el("img", {
+        src: t.photo,
+        alt: "",
+        width: 48,
+        height: 48,
+        style: "border-radius:50%;object-fit:cover",
+      })
+    : el("div", {
+        textContent: (t.name[0] || "?").toUpperCase(),
+        style:
+          "width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#e5e7eb",
+      });
 
-  const act = (label, action) => el("button", { type: "button", textContent: label, onclick: () => review(t.id, action) });
+  const act = (label, action) =>
+    el("button", {
+      type: "button",
+      textContent: label,
+      onclick: () => review(t.id, action),
+    });
   const buttons =
-    t.status === "pending" ? [act("Approve", "approve"), act("Reject", "reject")]
-    : t.status === "approved" ? [act("Unpublish", "reject")]
-    : [act("Approve", "approve")];
+    t.status === "pending"
+      ? [act("Approve", "approve"), act("Reject", "reject")]
+      : t.status === "approved"
+        ? [act("Unpublish", "reject")]
+        : [act("Approve", "approve")];
 
   return el(
     "div",
-    { className: "t-card", style: "display:flex;gap:12px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0" },
+    {
+      className: "t-card",
+      style:
+        "display:flex;gap:12px;padding:12px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0",
+    },
     avatar,
-    el("div", { style: "flex:1" },
+    el(
+      "div",
+      { style: "flex:1" },
       el("strong", { textContent: t.name }),
-      el("span", { textContent: `  ${t.email || ""}`, style: "color:#6b7280;font-size:12px" }),
-      el("div", { textContent: "★".repeat(t.rating) + "☆".repeat(5 - t.rating) }),
+      el("span", {
+        textContent: `  ${t.email || ""}`,
+        style: "color:#6b7280;font-size:12px",
+      }),
+      el("div", {
+        textContent: "★".repeat(t.rating) + "☆".repeat(5 - t.rating),
+      }),
       el("p", { textContent: t.message }),
       el("small", { textContent: when(t.at), style: "color:#6b7280" }),
     ),
-    el("div", { style: "display:flex;flex-direction:column;gap:6px" }, ...buttons),
+    el(
+      "div",
+      { style: "display:flex;flex-direction:column;gap:6px" },
+      ...buttons,
+    ),
   );
 }
 
@@ -1527,7 +1079,11 @@ async function loadTestimonials() {
   box.replaceChildren(el("p", { textContent: "Loading…" }));
   try {
     const { items } = await adminFetch(`/testimonials?status=${tStatus}`);
-    box.replaceChildren(...(items.length ? items.map(testimonialCard) : [el("p", { textContent: "Nothing here." })]));
+    box.replaceChildren(
+      ...(items.length
+        ? items.map(testimonialCard)
+        : [el("p", { textContent: "Nothing here." })]),
+    );
   } catch (e) {
     box.replaceChildren(el("p", { textContent: e.message }));
   }
@@ -1535,7 +1091,10 @@ async function loadTestimonials() {
 
 async function review(id, action) {
   try {
-    await adminFetch(`/testimonials/${encodeURIComponent(id)}/review`, { method: "POST", body: JSON.stringify({ action }) });
+    await adminFetch(`/testimonials/${encodeURIComponent(id)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    });
     loadTestimonials();
   } catch (e) {
     alert(e.message);
@@ -1545,7 +1104,9 @@ async function review(id, action) {
 document.querySelectorAll("#t-tabs button").forEach((b) => {
   b.onclick = () => {
     tStatus = b.dataset.status;
-    document.querySelectorAll("#t-tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    document
+      .querySelectorAll("#t-tabs button")
+      .forEach((x) => x.classList.toggle("active", x === b));
     loadTestimonials();
   };
 });
@@ -1591,8 +1152,15 @@ async function loadSent() {
     box.replaceChildren(
       ...(items.length
         ? items.map((n) =>
-            el("div", { style: "display:flex;gap:12px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0" },
-              el("div", { style: "flex:1" },
+            el(
+              "div",
+              {
+                style:
+                  "display:flex;gap:12px;padding:10px;border:1px solid #e5e7eb;border-radius:12px;margin:8px 0",
+              },
+              el(
+                "div",
+                { style: "flex:1" },
                 el("strong", { textContent: n.title }),
                 el("p", { textContent: n.body, style: "margin:4px 0" }),
                 el("small", {
@@ -1604,9 +1172,17 @@ async function loadSent() {
                 type: "button",
                 textContent: "Delete",
                 onclick: async () => {
-                  if (!confirm("Delete this notification for everyone?")) return;
-                  try { await adminFetch(`/notifications/${encodeURIComponent(n.id)}`, { method: "DELETE" }); loadSent(); }
-                  catch (err) { alert(err.message); }
+                  if (!confirm("Delete this notification for everyone?"))
+                    return;
+                  try {
+                    await adminFetch(
+                      `/notifications/${encodeURIComponent(n.id)}`,
+                      { method: "DELETE" },
+                    );
+                    loadSent();
+                  } catch (err) {
+                    alert(err.message);
+                  }
                 },
               }),
             ),
