@@ -1,5 +1,5 @@
 import express from "express";
-import { requireAdminEmail } from "../backend/adminEmailAuth";
+import { requireAdminEmail } from "../backend/adminEmailAuth.js";
 
 const mobileAdmin = express.Router();
 const BASE = process.env.ECO_BASE_URL;
