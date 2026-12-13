@@ -1,6 +1,6 @@
 
 
-
+/*
 // PROMO SCRIPT 
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -11,7 +11,7 @@
 
 
 
-    return (day === 0);
+    return (day === 7 );
     
   }
 
@@ -20,7 +20,7 @@
     const day = now.getDay();
     let end = new Date(now);
 
-    if(day === 0 ) {
+    if(day === 7 ) {
       end.setDate(now.getDate());
       end.setHours(23, 59, 59, 999);
 
@@ -302,6 +302,7 @@ function showSnackBar(message, type = "info", duration = 4000) {
 
 
 
-
+// PROMO CODE ENDS
+*/
 
 
