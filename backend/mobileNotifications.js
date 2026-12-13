@@ -1,6 +1,7 @@
 import { getAuth } from "@clerk/express";
 import sql from "./db.js";
 import { sendPush } from "./mobilePush.js";
+import { requireAdminEmail } from "./adminAuth.js";
 
 // Automatic notices only start from this moment, so old orders and members do not flood anyone
 const AUTO_START = "2026-11-30T00:00:00Z";
@@ -172,16 +173,9 @@ export function startNotifier(syncOrders) {
 
 export function registerMobileNotificationRoutes(app, { adminGuard } = {}) {
   // Admin routes only work behind the admin check. If none is given they refuse everybody.
-  const admin =
-    adminGuard ??
-    ((req, res) => {
-      console.error(
-        "[admin] refused: no adminGuard was given to registerMobileNotificationRoutes",
-      );
-      return res
-        .status(503)
-        .json({ success: false, message: "Admin routes are disabled." });
-    });
+  
+
+  const admin = adminGuard ?? requireAdminEmail // 
 
   // The user's notifications: their own, plus announcements made since they joined
   app.get("/api/mobile/notifications", async (req, res) => {

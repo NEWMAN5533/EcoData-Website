@@ -1,6 +1,7 @@
 import { getAuth } from "@clerk/express";
 import sql from "./db.js";
 import { thumb } from "./mobileProfile.js";
+import { requireAdminEmail, requireAdminEmails } from "./adminAuth.js";
 
 // false: every testimony waits for your approval before it appears.
 // true: a verified buyer's testimony that passes the checks goes live straight away.
@@ -54,16 +55,8 @@ const lastSend = new Map();
 
 export function registerMobileTestimonialRoutes(app, { adminGuard } = {}) {
   // Admin routes only work behind the admin check. If none is given they refuse everybody.
-  const admin =
-    adminGuard ??
-    ((req, res) => {
-      console.error(
-        "[admin] refused: no adminGuard was given to registerMobileTestimonialRoutes",
-      );
-      return res
-        .status(503)
-        .json({ success: false, message: "Admin routes are disabled." });
-    });
+  
+  const admin = adminGuard ?? requireAdminEmail; // the admin even when the server does not pass it.
 
   // The approved testimonies for the Home screen. Public, kept for a minute.
   app.get("/api/mobile/testimonials", async (req, res) => {
