@@ -155,7 +155,7 @@ app.use(
 app.set("trust proxy", 1); // Render sits behind a proxy
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, "frontend")));
+app.use(express.static(path.join(__dirname, "react-dist")));
 
 
 // ecodata store upp.use()
@@ -2530,13 +2530,34 @@ app.post("/api/mobile/checkout/reconcile", async (req, res) => {
 });
 
 
-// Frontend fallback
-app.use((req, res) => {
-  res.sendFile(path.join(__dirname, "frontend", "index.html"));
+
+// React frontend fallback
+app.use((req, res, next) => {
+  // Never send the website HTML for API requests.
+  if (req.path === "/api" || req.path.startsWith("/api/")) {
+    return res.status(404).json({
+      success: false,
+      message: "API endpoint not found",
+    });
+  }
+
+  // Let Express handle non-page requests normally.
+  if (req.method !== "GET" && req.method !== "HEAD") {
+    return next();
+  }
+
+  res.sendFile(
+    path.join(__dirname, "react-dist", "index.html"),
+    (err) => {
+      if (err) next(err);
+    },
+  );
 });
 
 // Start server
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
 
+app.listen(PORT, () => {
+  console.log(`✅ Server running on port ${PORT}`);
+});
 // ENDS//
