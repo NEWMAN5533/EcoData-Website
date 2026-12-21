@@ -1,6 +1,6 @@
 // The bundle prices for every delivery option, read from the same price files the server uses.
 // Prices EXCLUDE the 1.95% payment fee: the checkout adds that once, on the whole total.
-import { DATAMART_SELLING_PRICES } from "./datamartSellingPrice.js";
+import { DATAMART_SELLING_PRICES } from "../services/datamartSellingPrice.js";
 import {
   AT_SELLING_PRICES,
   SELLING_PRICES,
