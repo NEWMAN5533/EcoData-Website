@@ -5,7 +5,7 @@ import {
   AT_SELLING_PRICES,
   SELLING_PRICES,
   TELECEL_SELLING_PRICES,
-} from "./sellingPrice.js"; // change the path or file name if yours differs
+} from "../frontend/sellingPrice.js"; // change the path or file name if yours differs
 
 // MTN on SwiftData has three prices per size. Ordinary customers pay "userPrice".
 // Use "promoPrice" here for the lower price.
