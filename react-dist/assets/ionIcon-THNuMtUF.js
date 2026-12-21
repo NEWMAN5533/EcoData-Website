@@ -1,0 +1,1 @@
+import{O as e,y as t}from"./index--y4UcI5m.js";var n=e=>e.split(`-`).map(e=>e.charAt(0).toUpperCase()+e.slice(1)).join(``);function r(r){return(r?e[`Io${n(r)}`]:void 0)??t}export{r as t};
