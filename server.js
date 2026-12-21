@@ -107,6 +107,7 @@ import { routeFor, swiftOfferFor } from "./backend/deliveryRouting.js";
 import { registerMobileRecipientRoutes } from "./backend/mobileRecipients.js";
 import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
 import { registerAdminDiagnostics, registerAdminNotFound, requireAdminEmail } from "./backend/adminAuth.js";
+import { registerMobilePriceRoutes } from "./backend/mobilePrices.js";
 
 
 
@@ -127,6 +128,20 @@ const app = express();
 
 // Middleware
 app.use(cors());
+
+
+// Web Origins
+const webOrigins = (process.env.WEB_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const webCors = cors({
+  origin: (origin, cb) => cb(null, !origin || webOrigins.includes(origin)), // the app has no origin, so it is unaffected
+  allowedHeaders: ["Authorization", "Content-Type", "X-Client"],
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  maxAge: 86400,
+});
+
+app.use("/api/mobile", webCors);
+app.use("/api/me", webCors);
+// Web orgin ends
 
 // capture raw body
 app.use(
@@ -374,7 +389,9 @@ registerAdminDiagnostics(app);
 registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
+registerMobilePriceRoutes(app);
 registerAdminNotFound(app);
+
 
 
 /* =========================================
