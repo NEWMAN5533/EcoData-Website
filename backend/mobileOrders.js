@@ -142,7 +142,7 @@ async function syncSwift(rows) {
     }),
   );
 }
-
+toTracked
 // DataMart: the website checks each order on its own status route
 // DataMart: check mobile orders using the saved provider reference.
 async function syncMart(rows) {
@@ -307,6 +307,8 @@ export const progressAt = (ageMs, refMs) =>
     id: mask ? "EC" + String(r.id).slice(-5).toUpperCase() : String(r.order_id || r.id),
     network: r.network,
     networkName: NAMES[r.network] ?? r.network,
+    rowId: mask ? undefined : String(r.id),
+    ref: mask ? undefined : r.payment_ref || (r.checkout_ref ? `${r.checkout_ref}-${r.line_no}` : null),
     size: r.size,
     price: Number(r.price ?? 0),
     phone: mask ? `${r.phone.slice(0, 3)}•••${r.phone.slice(-4)}` : r.phone, // the full number never leaves the server
