@@ -108,6 +108,7 @@ import { registerMobileRecipientRoutes } from "./backend/mobileRecipients.js";
 import { SWIFT_BASE, swiftConfigured, swiftHeaders } from "./backend/swiftdata.js";
 import { registerAdminDiagnostics, registerAdminNotFound, requireAdminEmail } from "./backend/adminAuth.js";
 import { registerMobilePriceRoutes } from "./backend/mobilePrices.js";
+import { registerMobileOrderActionRoutes } from "./backend/mobileOrderActions.js";
 
 
 
@@ -377,7 +378,7 @@ registerMobileRewardRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startMonthlyRewards(fulfillMobileDataMartLine);
 registerMobileLoyaltyRoutes(app, { placeLine: fulfillMobileDataMartLine });
 startLoyalty(fulfillMobileDataMartLine);
-registerMobileRecipientRoutes(app);
+registerMobileRecipientRoutes(app, {adminGuard: requireAdminEmail});
 
 registerMobileProfileRoutes(app);
 registerMobileTestimonialRoutes(app);
@@ -391,6 +392,7 @@ registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
 registerMobilePriceRoutes(app);
 registerAdminNotFound(app);
+registerMobileOrderActionRoutes(app);
 
 
 
@@ -2359,6 +2361,7 @@ app.get("/api/mobile/orders", async (req, res) => {
       sql`
         SELECT * FROM orders
         WHERE clerk_user_id = ${userId}
+          AND hidden_at IS NULL
         ORDER BY created_at DESC
         LIMIT 200`,
       turnarounds(),
