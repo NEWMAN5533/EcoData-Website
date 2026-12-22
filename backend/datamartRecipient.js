@@ -6,16 +6,18 @@ const BLOCK_CODES = new Set([
   "RECIPIENT_ACTIVATION_REQUIRED",
 ]);
 
-export async function rawDataMartVerify(phone) {
+export async function rawDataMartVerify(phone, opts = {}) {
+  const network = String(opts.network || "mtn");
+  const size = Number(opts.size) || 1;
   try {
-    // ADAPT: the field names your /api/verify-recipient route reads
     const res = await fetch(`${SELF}/api/verify-recipient`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ phoneNumber: phone, network: "mtn" }),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        network,
+        phoneNumber: phone, recipient: phone, recipientNumber: phone, phone,
+        size, bundleSize: size, capacity: size, volume: size,
+      }),
       signal: AbortSignal.timeout(10_000),
     });
     return { status: res.status, json: await res.json().catch(() => null) };

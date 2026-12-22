@@ -253,7 +253,7 @@ export function registerMobileRecipientRoutes(app, { adminGuard } = {}) {
         return res
           .status(400)
           .json({ success: false, message: "Use a 10-digit number." });
-      const raw = await rawDataMartVerify(phone);
+     const raw = await rawDataMartVerify(phone, { network: req.query.network, size: req.query.size });
       return res.json({
         success: true,
         http: raw.status,
