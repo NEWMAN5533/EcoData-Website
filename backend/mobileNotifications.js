@@ -2,6 +2,7 @@ import { getAuth } from "@clerk/express";
 import sql from "./db.js";
 import { sendPush } from "./mobilePush.js";
 import { requireAdminEmail } from "./adminAuth.js";
+import { every } from "./scheduler.js";
 
 // Automatic notices only start from this moment, so old orders and members do not flood anyone
 const AUTO_START = "2026-11-30T00:00:00Z";
@@ -168,7 +169,7 @@ export function startNotifier(syncOrders) {
     }
   };
   setTimeout(tick, 20_000);
-  setInterval(tick, 20_000);
+  every("notifier", tick, 600_000);
 }
 
 export function registerMobileNotificationRoutes(app, { adminGuard } = {}) {

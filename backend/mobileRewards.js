@@ -2,13 +2,15 @@ import { getAuth } from "@clerk/express";
 import crypto from "node:crypto";
 import sql from "./db.js";
 import { thumb } from "./mobileProfile.js";
+import { every } from "./scheduler.js";
+import { forget, memo } from "./memo.js";
 
 export const REWARD_GB = { 1: 3, 2: 2, 3: 1 };
 
 // The first month that is rewarded. "2026-11" means the first payout runs on 1 December 2026.
 // For a competition that starts counting on 1 December, use "2026-12".
 const FIRST_MONTH = "2026-12";
-const MIN_GB = 1; // a winner must have bought at least this much
+const MIN_GB = 15; // a winner must have bought at least this much
 const SHOW_LIMIT = 9;
 
 const MTN_PREFIXES = ["024", "025", "053", "054", "055", "059"];
@@ -226,6 +228,9 @@ export async function claimReward(userId, phone, placeLine) {
 
 
 
+
+
+let lastCatchUp = 0;
 export function registerMobileRewardRoutes(app, { placeLine }) {
   // The Top 9 for this month, from the database
   app.get("/api/mobile/leaderboard", async (req, res) => {
@@ -237,7 +242,7 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
           .json({ success: false, message: "Please sign in to continue." });
 
       const month = monthKey(new Date());
-      const all = await ranking(month);
+      const all = await memo(`leaderboard:${month}`, 60_000, () => ranking(month));
       const me = all.find((r) => r.clerkId === userId);
       const third = all[2];
 
@@ -285,26 +290,37 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
       const { userId } = getAuth(req);
       if (!userId) return res.status(401).json({ success: false, message: "Please sign in to continue." });
 
-      // Catch-up: if the 1st has passed and a month was not settled yet (the server may have been asleep), do it now
-      await Promise.race([
-        runMonthlyRewards(placeLine).catch((e) => console.error("[rewards] catch-up failed:", e.message)),
-        new Promise((r) => setTimeout(r, 4000)),
-      ]);
+     // Catch-up: if the 1st has passed and a month was not settled yet (the server may have been asleep), do it now.
+      // At most once every 10 minutes, so visitors do not each wake the database for it.
+      if (Date.now() - lastCatchUp > 10 * 60_000) {
+        lastCatchUp = Date.now();
+        await Promise.race([
+          runMonthlyRewards(placeLine)
+            .then(() => forget("winners:latest"))
+            .catch((e) => console.error("[rewards] catch-up failed:", e.message)),
+          new Promise((r) => setTimeout(r, 4000)),
+        ]);
+      }
 
-      const [latest] = await sql`SELECT month FROM monthly_winners ORDER BY month DESC LIMIT 1`;
-      if (!latest) return res.json({ success: true, month: null, winners: [] });
-
-      const rows = await sql`
-        SELECT w.rank, w.clerk_user_id, w.display_name, w.gb, w.reward_gb, w.status, u.photo_url
-        FROM monthly_winners w
-        LEFT JOIN public.ecodata_users u ON u.clerk_user_id = w.clerk_user_id
-        WHERE w.month = ${latest.month}
-        ORDER BY w.rank`;
+      // The same winners for everyone, so one query a minute
+      const board = await memo("winners:latest", 60_000, async () => {
+        const [latest] = await sql`SELECT month FROM monthly_winners ORDER BY month DESC LIMIT 1`;
+        if (!latest) return null;
+        const rows = await sql`
+          SELECT w.rank, w.clerk_user_id, w.display_name, w.gb, w.reward_gb, w.status, u.photo_url
+          FROM monthly_winners w
+          LEFT JOIN public.ecodata_users u ON u.clerk_user_id = w.clerk_user_id
+          WHERE w.month = ${latest.month}
+          ORDER BY w.rank`;
+        return { month: latest.month, rows };
+      });
+      if (!board) return res.json({ success: true, month: null, winners: [] });
+      const { month: latestMonth, rows } = board;
 
       return res.json({
         success: true,
-        month: latest.month,
-        label: monthLabel(latest.month),
+        month: latestMonth,
+        label: monthLabel(latestMonth),
         winners: rows.map((r) => ({
           rank: Number(r.rank),
           name: r.display_name,
@@ -328,6 +344,7 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
       if (!userId) return res.status(401).json({ success: false, message: "Please sign in to continue." });
 
       const out = await claimReward(userId, String(req.body?.phone || "").trim(), placeLine);
+      forget("winners:latest");
       return res.status(out.ok || out.status ? 200 : 400).json({ success: !!out.ok, status: out.status ?? null, message: out.message });
     } catch (error) {
       console.error("[EcoData mobile winners claim]", error.message);
@@ -356,5 +373,5 @@ export function registerMobileRewardRoutes(app, { placeLine }) {
 export function startMonthlyRewards(placeLine) {
   const tick = () => runMonthlyRewards(placeLine).catch((e) => console.error("[reward] run failed:", e.message));
   setTimeout(tick, 30_000); // Soon after the server starts, in case it was asleep on the 1st
-  setInterval(tick, 10 * 60_000);
+  every("rewards", tick, 60 * 60_000, { always: () => new Date().getDate() <= 3 });
 }

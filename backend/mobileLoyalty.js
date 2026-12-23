@@ -2,8 +2,9 @@ import { getAuth } from "@clerk/express";
 import sql from "./db.js";
 import crypto from "node:crypto";
 import { Network } from "node:inspector/promises";
+import { every } from "./scheduler.js";
 
-export const POINTS_PER_GB = 0.5; // 1GB = 0.4, 2GB = 0.8, and so on
+export const POINTS_PER_GB = 0.5; // 1GB = 0.5, 2GB = 1, and so on
 export const GOAL = 1000; // points needed for the loyalty giveaway
 export const REWARD_GB = 10;
 
@@ -292,5 +293,5 @@ export function registerMobileLoyaltyRoutes(app, { placeLine }) {
 export function startLoyalty(placeLine) {
   const tick = () => runLoyalty(placeLine).catch((e) => console.error("[loyalty] run failed:", e.message));
   setTimeout(tick, 45_000); // soon after the server starts
-  setInterval(tick, 5 * 60_000);
+  every("loyalty", tick, 20 * 60_000);
 }
