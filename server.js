@@ -110,6 +110,9 @@ import { registerAdminDiagnostics, registerAdminNotFound, requireAdminEmail } fr
 import { registerMobilePriceRoutes } from "./backend/mobilePrices.js";
 import { registerMobileOrderActionRoutes } from "./backend/mobileOrderActions.js";
 
+import { markWork, touch } from "./backend/scheduler.js";
+import { memo } from "./backend/memo.js";
+
 
 
 const MOBILE_RETURN_URL =
@@ -370,6 +373,22 @@ function paymentMatches(checkout, tx) {
 // ==========================
 // AIRTIME & AFA route mount
 //===========================
+
+// Polling that runs by itself (price lists, the ranking) must not count as "someone is here"
+const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health"]);
+
+app.use((req, res, next) => {
+  if (!AMBIENT.has(req.path)) {
+    touch();
+    // an order, a top-up or a registration means vendors must be asked about it for the next 2 hours
+    if (req.method === "POST" && /\/(checkout|instant|airtime|afa|vouchers)/.test(req.path)) markWork(2);
+  }
+  next();
+});
+
+app.get("/health", (req, res) => res.json({ ok: true })); // never touches the database
+
+
 registerMobileAirtimeRoutes(app, { verifyMobilePayment, paymentMatches });
 registerMobileAfaRoutes(app, { verifyMobilePayment, paymentMatches });
 registerMobileVoucherRoutes(app, { verifyMobilePayment, paymentMatches });
@@ -2348,6 +2367,18 @@ app.post(
 // ========================================
 // MOBILE ORDERS: the signed-in user's own orders
 //=========================================
+let lastSync = 0;
+let lastSyncRun = Promise.resolve();
+const syncSoonThrottled = () => {
+  if (Date.now() - lastSync > 20000) {
+    lastSync = Date.now();
+    lastSyncRun = syncSoon();
+  }
+  return lastSyncRun;
+};
+
+
+
 app.get("/api/mobile/orders", async (req, res) => {
   try {
     const { userId } = getAuth(req);
@@ -2355,7 +2386,7 @@ app.get("/api/mobile/orders", async (req, res) => {
       return res.status(401).json({ success: false, message: "Please sign in to continue." });
     }
 
-    await syncSoon(); // asks the vendors about open orders, never waits more than 3 seconds
+    await syncSoonThrottled(); // asks the vendors about open orders, at most once every 20 seconds
 
     const [rows, ta] = await Promise.all([
       sql`
@@ -2364,7 +2395,7 @@ app.get("/api/mobile/orders", async (req, res) => {
           AND hidden_at IS NULL
         ORDER BY created_at DESC
         LIMIT 200`,
-      turnarounds(),
+      memo("turnarounds", 60_000, () => turnarounds()), // the same for everyone, so one query a minute
     ]);
 
     return res.json({ success: true, orders: rows.map((r) => toTracked(r, ta, false)) });
@@ -2379,44 +2410,49 @@ app.get("/api/mobile/orders", async (req, res) => {
 //=========================================
 app.get("/api/mobile/orders/live", async (req, res) => {
   try {
-    await syncSoon();
+    await syncSoonThrottled(); // CHANGED: shared with /api/mobile/orders, at most once every 5 seconds
 
-    const [rows, counts, ta] = await Promise.all([
-      // The latest 3 open orders for each delivery option
-      sql`
-        SELECT * FROM (
-          SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o.package ORDER BY o.created_at DESC) AS rn
-          FROM orders o
-          WHERE o.status = 'processing'
-            AND o.package IN ('normal', 'express', 'verified')
-            AND o.created_at > NOW() - INTERVAL '3 days'
-        ) t
-        WHERE t.rn <= 3
-        ORDER BY t.created_at DESC`,
-      // The true number open for each option
-      sql`
-        SELECT package, COUNT(*)::int AS n
-        FROM orders
-        WHERE status = 'processing'
-          AND package IN ('normal', 'express', 'verified')
-          AND created_at > NOW() - INTERVAL '3 days'
-        GROUP BY package`,
-      turnarounds(),
-    ]);
+    // CHANGED: the same for everyone, so everyone shares one set of queries for 15 seconds
+    const payload = await memo("orders:live", 20_000, async () => {
+      const [rows, counts, ta] = await Promise.all([
+        // The latest 3 open orders for each delivery option
+        sql`
+          SELECT * FROM (
+            SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o.package ORDER BY o.created_at DESC) AS rn
+            FROM orders o
+            WHERE o.status = 'processing'
+              AND o.package IN ('normal', 'express', 'verified')
+              AND o.created_at > NOW() - INTERVAL '3 days'
+          ) t
+          WHERE t.rn <= 3
+          ORDER BY t.created_at DESC`,
+        // The true number open for each option
+        sql`
+          SELECT package, COUNT(*)::int AS n
+          FROM orders
+          WHERE status = 'processing'
+            AND package IN ('normal', 'express', 'verified')
+            AND created_at > NOW() - INTERVAL '3 days'
+          GROUP BY package`,
+        memo("turnarounds", 60_000, () => turnarounds()), // CHANGED: shared with /api/mobile/orders
+      ]);
 
-    const open = Object.fromEntries(counts.map((c) => [c.package, c.n]));
+      const open = Object.fromEntries(counts.map((c) => [c.package, c.n]));
 
-    return res.json({
-      success: true,
-      orders: rows.map((r) => toTracked(r, ta, true)), // phone numbers stay masked
-      stats: ["normal", "express", "verified"].map((option) => ({
-        option,
-        avgMin: Math.max(Math.round(ta[option] / 60000), 1),
-        lastMs: Math.round(ta[option]), // the latest delivered order's real time
-        active: open[option] ?? 0,
-      })),
-      updatedAt: Date.now(),
+      return {
+        success: true,
+        orders: rows.map((r) => toTracked(r, ta, true)), // phone numbers stay masked
+        stats: ["normal", "express", "verified"].map((option) => ({
+          option,
+          avgMin: Math.max(Math.round(ta[option] / 60000), 1),
+          lastMs: Math.round(ta[option]), // the latest delivered order's real time
+          active: open[option] ?? 0,
+        })),
+        updatedAt: Date.now(),
+      };
     });
+
+    return res.json(payload);
   } catch (error) {
     console.error("[EcoData mobile live feed]", error.message);
     return res.status(500).json({ success: false, message: "Unable to load live orders right now." });
