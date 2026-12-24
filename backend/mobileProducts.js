@@ -468,35 +468,45 @@ export function registerMobileProductRoutes(app, { adminGuard } = {}) {
     }),
   );
 
-  app.post(
+app.post(
     "/api/internal/products/images",
     adminGuard,
-   (req, res, next) =>
-  upload.array("images", 6)(req, res, (err) => {
-    if (err) {
-      return bad(
-        res,
-        err.code === "LIMIT_FILE_SIZE"
-          ? "Each picture must be 8 MB or smaller."
-          : err.message === "Choose JPG, PNG or WebP pictures."
-            ? err.message
-            : "Could not read the pictures.",
-      );
-    }
+    (req, res, next) => {
+      upload.array("images", 6)(req, res, (err) => {
+        if (err) {
+          return bad(
+            res,
+            err.code === "LIMIT_FILE_SIZE"
+              ? "Each picture must be 8 MB or smaller."
+              : err.message === "Choose JPG, PNG or WebP pictures."
+                ? err.message
+                : "Could not read the pictures.",
+          );
+        }
 
-    next();
-  }),
-      ),
+        next();
+      });
+    },
     route("admin images", async (req, res) => {
-      if (!cloudinary.config().cloud_name)
+      if (!cloudinary.config().cloud_name) {
         return bad(res, "Cloudinary is not set up on the server.", 500);
+      }
+
       const files = req.files ?? [];
-      if (!files.length) return bad(res, "Choose JPG, PNG or WebP pictures.");
+      if (!files.length) {
+        return bad(res, "Choose JPG, PNG or WebP pictures.");
+      }
+
       const urls = [];
-      for (const f of files)
-        urls.push((await toCloudinary(f.buffer)).secure_url);
+      for (const file of files) {
+        const result = await toCloudinary(file.buffer);
+        urls.push(result.secure_url);
+      }
+
       res.json({ success: true, urls });
     }),
+  );
+
   app.get(
     "/api/internal/product-orders",
     adminGuard,
