@@ -1,0 +1,1 @@
+import{L as e,tt as t}from"./index-CfZ4i0_f.js";var n=e=>e.split(`-`).map(e=>e.charAt(0).toUpperCase()+e.slice(1)).join(``);function r(r){return(r?t[`Io${n(r)}`]:void 0)??e}export{r as t};
