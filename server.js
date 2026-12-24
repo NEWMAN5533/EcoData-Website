@@ -417,13 +417,14 @@ registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
 registerMobilePriceRoutes(app);
-registerAdminNotFound(app);
-registerMobileOrderActionRoutes(app);
-
 //=================================
 // REGISTER MOBILE PRODUCTS
 //=================================
 registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
+registerAdminNotFound(app);
+registerMobileOrderActionRoutes(app);
+
+
 
 
 /* =========================================
