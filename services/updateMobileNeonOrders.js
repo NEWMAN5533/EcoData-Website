@@ -1,4 +1,5 @@
 import sql from "../backend/db.js";
+import { canonicalStatus } from "../backend/mobileSwiftOrders.js";
 
 // ========================================
 // UPDATE DATABASE ORDER (REF)
@@ -11,48 +12,45 @@ export async function updateMobileNeonOrder({
   vendorReference = null,
   status,
 }) {
-  const allowedStatuses = [
-    "processing",
-    "processed",
-    "completed",
-    "on-hold",
-    "verifying",
-    "waiting",
-    "queued",
-    "pending",
-    "unknown",
-    "delivered",
-    "failed",
-    "refunded",
-    "review",
-  ];
+  const raw = String(status ?? "")
+    .trim()
+    .toLowerCase();
+  if (!raw) throw new Error("Invalid mobile order status: empty");
 
-  if (!allowedStatuses.includes(status)) {
-    throw new Error(`Invalid mobile order status: ${status}`);
-  }
+  // One vocabulary in the orders table: pending, queued, on-hold, verifying, unknown... all mean processing;
+  // completed and processed mean delivered. The vendor's own word is kept in provider_status.
+  const saved = canonicalStatus(raw, "processing");
+
+  // The vendor's own order id goes where the status check looks for it
+  const ref = vendorReference ? String(vendorReference) : null;
+  const orderId =
+    vendor === "swiftdata" && ref && !/^(ECM|ref_)/.test(ref) ? ref : null; // not our own reference
+  const providerRef = vendor === "datamart" && ref ? ref : null;
 
   const rows = await sql`
     UPDATE public.orders
     SET
       vendor = ${vendor},
-      vendor_ref = COALESCE(${vendorReference}, vendor_ref),
+      vendor_ref = COALESCE(${ref}, vendor_ref),
+      order_id = COALESCE(${orderId}, order_id),
+      provider_ref = COALESCE(${providerRef}, provider_ref),
 
       status = CASE
         WHEN status_manually_overridden = TRUE
           THEN status
-        ELSE ${status}
+        ELSE ${saved}
       END,
 
       provider_status = CASE
         WHEN status_manually_overridden = TRUE
           THEN provider_status
-        ELSE ${status}
+        ELSE ${raw}
       END,
 
       delivered_at = CASE
         WHEN status_manually_overridden = TRUE
           THEN delivered_at
-        WHEN ${status} = 'delivered'
+        WHEN ${saved} = 'delivered'
           THEN COALESCE(delivered_at, NOW())
         ELSE delivered_at
       END,
@@ -68,6 +66,7 @@ export async function updateMobileNeonOrder({
       line_no,
       vendor,
       vendor_ref,
+      order_id,
       status,
       provider_status,
       status_manually_overridden,
