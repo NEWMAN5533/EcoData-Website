@@ -41,7 +41,6 @@ const upload = multer({
   fileFilter: (req, file, cb) => {
     const allowed = new Set([
       "image/jpeg",
-      "image/jpg",
       "image/png",
       "image/webp",
     ]);
@@ -50,11 +49,10 @@ const upload = multer({
       return cb(null, true);
     }
 
-    cb(new Error("Choose JPG, PNG or WebP pictures."));
+    return cb(new Error("Choose JPG, PNG or WebP pictures."));
   },
 });
 
-err;
 
 const toCloudinary = (buffer) =>
   new Promise((resolve, reject) => {
@@ -473,18 +471,21 @@ export function registerMobileProductRoutes(app, { adminGuard } = {}) {
   app.post(
     "/api/internal/products/images",
     adminGuard,
-    (req, res, next) =>
-      upload.array("images", 6)(req, res, (err) =>
-        err
-          ? bad(
-              res,
-              err.code === "LIMIT_FILE_SIZE"
-                ? "Each picture must be 8 MB or smaller."
-                : err.message === "Choose JPG, PNG or WebP pictures."
-                  ? err.message
-                  : "Could not read the pictures.",
-            )
-          : next(),
+   (req, res, next) =>
+  upload.array("images", 6)(req, res, (err) => {
+    if (err) {
+      return bad(
+        res,
+        err.code === "LIMIT_FILE_SIZE"
+          ? "Each picture must be 8 MB or smaller."
+          : err.message === "Choose JPG, PNG or WebP pictures."
+            ? err.message
+            : "Could not read the pictures.",
+      );
+    }
+
+    next();
+  }),
       ),
     route("admin images", async (req, res) => {
       if (!cloudinary.config().cloud_name)
@@ -496,8 +497,6 @@ export function registerMobileProductRoutes(app, { adminGuard } = {}) {
         urls.push((await toCloudinary(f.buffer)).secure_url);
       res.json({ success: true, urls });
     }),
-  );
-
   app.get(
     "/api/internal/product-orders",
     adminGuard,
