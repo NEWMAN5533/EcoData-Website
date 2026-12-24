@@ -112,6 +112,7 @@ import { registerMobileOrderActionRoutes } from "./backend/mobileOrderActions.js
 
 import { markWork, touch } from "./backend/scheduler.js";
 import { memo } from "./backend/memo.js";
+import { canonicalStatus } from "./backend/mobileSwiftOrders.js";
 
 
 
@@ -694,8 +695,10 @@ export async function handleSwiftDataBuyDataRequest({
       paymentReference: reference,
       providerReference:
         providerOrder.reference || providerOrder.clientReference || null,
-      providerStatus:
-        providerOrder.status || providerOrder.orderStatus || "processing",
+      status: canonicalStatus(
+        providerOrder.status || providerOrder.orderStatus,
+        "processing"
+      ),
     });
 
     return {
@@ -2192,29 +2195,7 @@ async function fulfillMobileSwiftDataLine({ checkoutReference, lineNo, line }) {
 // NORMALIZE PROVIDER RAW STATUS
 //=========================================
 function normalizeMobileProviderStatus(rawStatus) {
-  const status = String(rawStatus ?? "")
-    .trim()
-    .toLowerCase();
-
-  if (["delivered", "completed", "successful", "success"].includes(status)) {
-    return "delivered";
-  }
-
-  if (
-    ["failed", "failure", "rejected", "cancelled", "canceled"].includes(status)
-  ) {
-    return "failed";
-  }
-
-  if (["pending", "queued", "accepted"].includes(status)) {
-    return "pending";
-  }
-
-  if (["processing", "in_progress", "in progress"].includes(status)) {
-    return "processing";
-  }
-
-  return "review";
+  return canonicalStatus(rawStatus, "processing");
 }
 
 // ========================================
