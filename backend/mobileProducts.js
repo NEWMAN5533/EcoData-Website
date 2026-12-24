@@ -34,10 +34,27 @@ const totalFor = (unit, qty) => {
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, files: 6 },
-  fileFilter: (req, file, cb) =>
-    cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
+  limits: {
+    fileSize: 8 * 1024 * 1024,
+    files: 6,
+  },
+  fileFilter: (req, file, cb) => {
+    const allowed = new Set([
+      "image/jpeg",
+      "image/jpg",
+      "image/png",
+      "image/webp",
+    ]);
+
+    if (allowed.has(String(file.mimetype || "").toLowerCase())) {
+      return cb(null, true);
+    }
+
+    cb(new Error("Choose JPG, PNG or WebP pictures."));
+  },
 });
+
+err;
 
 const toCloudinary = (buffer) =>
   new Promise((resolve, reject) => {
@@ -226,12 +243,10 @@ const route = (label, handler) => async (req, res) => {
   } catch (error) {
     console.error(`[products] ${label} failed:`, error.message);
     if (!res.headersSent)
-      res
-        .status(500)
-        .json({
-          success: false,
-          message: "Something went wrong. Please try again.",
-        });
+      res.status(500).json({
+        success: false,
+        message: "Something went wrong. Please try again.",
+      });
   }
 };
 
@@ -465,7 +480,9 @@ export function registerMobileProductRoutes(app, { adminGuard } = {}) {
               res,
               err.code === "LIMIT_FILE_SIZE"
                 ? "Each picture must be 8 MB or smaller."
-                : "Could not read the pictures.",
+                : err.message === "Choose JPG, PNG or WebP pictures."
+                  ? err.message
+                  : "Could not read the pictures.",
             )
           : next(),
       ),
