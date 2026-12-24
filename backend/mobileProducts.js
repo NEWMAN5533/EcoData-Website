@@ -32,24 +32,21 @@ const totalFor = (unit, qty) => {
   };
 };
 
+
+
+const IMAGE_TYPES = /^image\/(jpe?g|pjpeg|png|webp|heic|heif|avif)$/i;
+const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif|avif)$/i;
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 8 * 1024 * 1024,
-    files: 6,
-  },
+  limits: { fileSize: 8 * 1024 * 1024, files: 6 },
   fileFilter: (req, file, cb) => {
-    const allowed = new Set([
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ]);
-
-    if (allowed.has(String(file.mimetype || "").toLowerCase())) {
-      return cb(null, true);
-    }
-
-    return cb(new Error("Choose JPG, PNG or WebP pictures."));
+    // Some phones and file pickers send no type at all, so the end of the name is checked too.
+    // Cloudinary then checks the picture itself.
+    const unknown = !file.mimetype || file.mimetype === "application/octet-stream";
+    const ok = IMAGE_TYPES.test(file.mimetype) || (unknown && IMAGE_EXT.test(file.originalname));
+    if (!ok) (req.rejectedFiles ??= []).push(`${file.originalname} (${file.mimetype || "no type"})`);
+    cb(null, ok);
   },
 });
 
@@ -486,25 +483,34 @@ app.post(
 
         next();
       });
-    },
-    route("admin images", async (req, res) => {
-      if (!cloudinary.config().cloud_name) {
-        return bad(res, "Cloudinary is not set up on the server.", 500);
-      }
+  },
+    
+   route("admin images", async (req, res) => {
+  if (!cloudinary.config().cloud_name) return bad(res, "Cloudinary is not set up on the server.", 500);
 
-      const files = req.files ?? [];
-      if (!files.length) {
-        return bad(res, "Choose JPG, PNG or WebP pictures.");
-      }
+  const files = req.files ?? [];
+  if (!files.length) {
+    const rejected = req.rejectedFiles ?? [];
+    console.warn("[products] no usable picture. Rejected:", rejected.join(", ") || "none, no file arrived", "| content-type:", req.headers["content-type"]);
+    return bad(
+      res,
+      rejected.length
+        ? `This kind of file is not supported: ${rejected.join(", ")}. Use JPG, PNG or WebP pictures.`
+        : "No picture arrived. Please choose the picture again.",
+    );
+  }
 
-      const urls = [];
-      for (const file of files) {
-        const result = await toCloudinary(file.buffer);
-        urls.push(result.secure_url);
-      }
-
-      res.json({ success: true, urls });
-    }),
+  const urls = [];
+  for (const f of files) {
+    try {
+      urls.push((await toCloudinary(f.buffer)).secure_url);
+    } catch (error) {
+      console.error("[products] Cloudinary upload failed:", f.originalname, error.message);
+      return bad(res, `Could not upload ${f.originalname}: ${error.message}`);
+    }
+  }
+  res.json({ success: true, urls });
+}),
   );
 
   app.get(
