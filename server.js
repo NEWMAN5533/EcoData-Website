@@ -114,7 +114,13 @@ import { markWork, touch } from "./backend/scheduler.js";
 import { memo } from "./backend/memo.js";
 import { canonicalStatus } from "./backend/mobileSwiftOrders.js";
 
-
+//=================================
+// MOBILE PRODUCTS
+//=================================
+import { registerMobileProductRoutes } from "./backend/mobileProducts.js";
+//=================================
+// MOBILE PRODUCTS ENDS
+//=================================
 
 const MOBILE_RETURN_URL =
   process.env.MOBILE_RETURN_URL ||
@@ -376,7 +382,7 @@ function paymentMatches(checkout, tx) {
 //===========================
 
 // Polling that runs by itself (price lists, the ranking) must not count as "someone is here"
-const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health"]);
+const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health", "api/mobile/products"]);
 
 app.use((req, res, next) => {
   if (!AMBIENT.has(req.path)) {
@@ -414,6 +420,10 @@ registerMobilePriceRoutes(app);
 registerAdminNotFound(app);
 registerMobileOrderActionRoutes(app);
 
+//=================================
+// REGISTER MOBILE PRODUCTS
+//=================================
+registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
 
 
 /* =========================================
