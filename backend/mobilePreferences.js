@@ -7,6 +7,7 @@ const SERVICES = [
   "partner",
   "advertise",
   "shop",
+  "needsServices",
   "livescore",
   "ebooks",
   "rentz",
