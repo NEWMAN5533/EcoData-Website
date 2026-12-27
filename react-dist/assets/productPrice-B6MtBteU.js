@@ -1,0 +1,1 @@
+function e(e,t){let n=Math.round(e*t*100)/100,r=Math.round(n*1.0195*100)/100;return{subtotal:n,fee:Math.round((r-n)*100)/100,total:r}}export{e as t};
