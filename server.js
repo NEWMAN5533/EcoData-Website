@@ -438,7 +438,7 @@ registerRequestRoutes(app, { adminGuard: requireAdminEmail });
 // EBOOKS SHOP & AFFILIATE
 registerEbookRoutes(app, { adminGuard: requireAdminEmail });
 registerReferralRoutes(app, { adminGuard: requireAdminEmail });
-startReferrals(placeLine);
+startReferrals();
 
 // FOOTER LIVE SCORES
 registerFootballRoutes(app, { adminGuard: requireAdminEmail })
