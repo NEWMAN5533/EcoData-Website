@@ -114,6 +114,8 @@ import { markWork, touch } from "./backend/scheduler.js";
 import { memo } from "./backend/memo.js";
 import { canonicalStatus } from "./backend/mobileSwiftOrders.js";
 import { registerMobilePreferenceRoutes } from "./backend/mobilePreferences.js";
+import { build as buildPriceCatalog } from "./backend/mobilePrices.js";
+import { registerBundleStockRoutes } from "./backend/bundleStock.js";
 
 //=================================
 // MOBILE PRODUCTS
@@ -426,6 +428,7 @@ registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
 registerMobilePriceRoutes(app);
+registerBundleStockRoutes(app, { adminGuard: requireAdminEmail, buildCatalog: buildPriceCatalog });
 registerMobilePreferenceRoutes(app, { adminGuard: requireAdminEmail });
 //=================================
 // REGISTER MOBILE PRODUCTS
