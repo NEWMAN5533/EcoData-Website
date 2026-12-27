@@ -1,6 +1,7 @@
 // The bundle prices for every delivery option, read from the same price files the server uses.
 // Prices EXCLUDE the 1.95% payment fee: the checkout adds that once, on the whole total.
 import { DATAMART_SELLING_PRICES } from "../services/datamartSellingPrice.js";
+import { annotateStock } from "./bundleStock.js";
 import {
   AT_SELLING_PRICES,
   SELLING_PRICES,
@@ -30,7 +31,7 @@ const clean = (rows) =>
 const fromObject = (obj = {}) =>
   clean(Object.entries(obj).map(([volume, price]) => ({ volume, price })));
 
-function build() {
+export function build() {
   // Express and Verified are fulfilled by SwiftData
   const swiftdata = {
     mtn: clean(
@@ -50,19 +51,14 @@ function build() {
 
 export function registerMobilePriceRoutes(app) {
   // Public: the landing page shows prices to visitors who are not signed in
-  app.get("/api/mobile/prices", (req, res) => {
+  app.get("/api/mobile/prices", async (req, res) => {
     try {
-      res.set("Cache-Control", "public, max-age=60");
-      return res.json({
-        success: true,
-        prices: build(),
-        updatedAt: Date.now(),
-      });
+      const prices = await annotateStock(build()); // adds inStock to every bundle
+      res.set("Cache-Control", "public, max-age=15");
+      return res.json({ success: true, prices, updatedAt: Date.now() });
     } catch (error) {
       console.error("[prices] could not build the price list:", error.message);
-      return res
-        .status(500)
-        .json({ success: false, message: "Prices are unavailable right now." });
+      return res.status(500).json({ success: false, message: "Prices are unavailable right now." });
     }
   });
 }
