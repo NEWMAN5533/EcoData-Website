@@ -1,0 +1,1 @@
+import{Rt as e,_t as t}from"./index-Du5m8Nl7.js";var n=e=>e.split(`-`).map(e=>e.charAt(0).toUpperCase()+e.slice(1)).join(``);function r(r){return(r?e[`Io${n(r)}`]:void 0)??t}export{r as t};
