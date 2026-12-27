@@ -120,6 +120,7 @@ import { registerMobilePreferenceRoutes } from "./backend/mobilePreferences.js";
 //=================================
 import { registerMobileProductRoutes } from "./backend/mobileProducts.js";
 import { registerEbookRoutes } from "./backend/mobileEbooks.js";
+import { registerReferralRoutes, startReferrals } from "./backend/mobileReferrals.js";
 
 import { registerRequestRoutes } from "./backend/mobileRequests.js";
 //=================================
@@ -436,6 +437,8 @@ registerRequestRoutes(app, { adminGuard: requireAdminEmail });
 
 // EBOOKS SHOP & AFFILIATE
 registerEbookRoutes(app, { adminGuard: requireAdminEmail });
+registerReferralRoutes(app, { adminGuard: requireAdminEmail });
+startReferrals(placeLine);
 
 // FOOTER LIVE SCORES
 registerFootballRoutes(app, { adminGuard: requireAdminEmail })
