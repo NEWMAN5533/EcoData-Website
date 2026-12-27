@@ -119,14 +119,15 @@ import { registerMobilePreferenceRoutes } from "./backend/mobilePreferences.js";
 // MOBILE PRODUCTS
 //=================================
 import { registerMobileProductRoutes } from "./backend/mobileProducts.js";
+import { registerEbookRoutes } from "./backend/mobileEbooks.js";
 
 import { registerRequestRoutes } from "./backend/mobileRequests.js";
 //=================================
 // MOBILE PRODUCTS ENDS
 //=================================
+
 // FOOTBALL LIVE SCORE ROUTE
 import { registerFootballRoutes } from "./backend/footballScores.js";
-
 //=================================
 
 const MOBILE_RETURN_URL =
@@ -389,7 +390,7 @@ function paymentMatches(checkout, tx) {
 //===========================
 
 // Polling that runs by itself (price lists, the ranking) must not count as "someone is here"
-const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health", "api/mobile/products", "/api/mobile/football/matches"]);
+const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health", "api/mobile/products", "/api/mobile/football/matches", "/api/mobile/ebooks"]);
 
 app.use((req, res, next) => {
   if (!AMBIENT.has(req.path)) {
@@ -432,6 +433,9 @@ registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
 registerAdminNotFound(app);
 registerMobileOrderActionRoutes(app);
 registerRequestRoutes(app, { adminGuard: requireAdminEmail });
+
+// EBOOKS SHOP & AFFILIATE
+registerEbookRoutes(app, { adminGuard: requireAdminEmail });
 
 // FOOTER LIVE SCORES
 registerFootballRoutes(app, { adminGuard: requireAdminEmail })
