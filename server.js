@@ -427,7 +427,7 @@ registerMobileNotificationRoutes(app);
 startNotifier(syncSoon);
 
 registerAdminDiagnostics(app);
-registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
+
 registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
@@ -442,6 +442,7 @@ registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
 registerAdminNotFound(app);
 registerMobileOrderActionRoutes(app);
 registerRequestRoutes(app, { adminGuard: requireAdminEmail });
+registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
 
 // EBOOKS SHOP & AFFILIATE
 registerEbookRoutes(app, { adminGuard: requireAdminEmail });
