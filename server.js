@@ -86,6 +86,7 @@ import adminSellersRouter from "./routes/adminSellersMap.js";
 
 //MOBILE APP IMPORTS
 import mobileAdmin from "./routes/mobileAdminRoute.js";
+import { registerAdminOrderRoutes, registerMobileOrderRoutes } from "./backend/adminOrders.js";
 import mobileRouter from "./routes/mobileMe.js";
 import { getMobileSellingPrice } from "./services/mobileSellingPrices.js";
 import { submitMobileDataMartOrder } from "./services/mobileProviderFulfillment.js";
@@ -426,6 +427,7 @@ registerMobileNotificationRoutes(app);
 startNotifier(syncSoon);
 
 registerAdminDiagnostics(app);
+registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileTestimonialRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 
