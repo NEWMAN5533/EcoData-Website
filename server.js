@@ -434,15 +434,17 @@ registerMobileNotificationRoutes(app, { adminGuard: requireAdminEmail });
 registerMobilePriceRoutes(app);
 registerBundleStockRoutes(app, { adminGuard: requireAdminEmail, buildCatalog: buildPriceCatalog });
 registerMobilePreferenceRoutes(app, { adminGuard: requireAdminEmail });
-registerAnnouncementRoutes(app, { adminGuard: requireAdminEmail });
+
 //=================================
 // REGISTER MOBILE PRODUCTS
 //=================================
+registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
+registerAnnouncementRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
 registerAdminNotFound(app);
 registerMobileOrderActionRoutes(app);
 registerRequestRoutes(app, { adminGuard: requireAdminEmail });
-registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
+
 
 // EBOOKS SHOP & AFFILIATE
 registerEbookRoutes(app, { adminGuard: requireAdminEmail });
