@@ -118,6 +118,7 @@ import { registerMobilePreferenceRoutes } from "./backend/mobilePreferences.js";
 import { build as buildPriceCatalog } from "./backend/mobilePrices.js";
 import { registerBundleStockRoutes } from "./backend/bundleStock.js";
 import { registerAnnouncementRoutes } from "./backend/mobileAnnouncement.js";
+import { registerEventRoutes } from "./backend/mobileEvents.js";
 
 //=================================
 // MOBILE PRODUCTS
@@ -395,7 +396,7 @@ function paymentMatches(checkout, tx) {
 //===========================
 
 // Polling that runs by itself (price lists, the ranking) must not count as "someone is here"
-const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health", "api/mobile/products", "/api/mobile/football/matches", "/api/mobile/ebooks", "/api/mobile/announcements"]);
+const AMBIENT = new Set(["/api/mobile/prices", "/api/mobile/leaderboard", "/api/mobile/orders/live", "/api/mobile/testimonials", "/health", "api/mobile/products", "/api/mobile/football/matches", "/api/mobile/ebooks", "/api/mobile/announcements", "/api/mobile/events"]);
 
 
 app.use((req, res, next) => {
@@ -441,6 +442,7 @@ registerMobilePreferenceRoutes(app, { adminGuard: requireAdminEmail });
 registerAdminOrderRoutes(app, { adminGuard: requireAdminEmail });
 registerAnnouncementRoutes(app, { adminGuard: requireAdminEmail });
 registerMobileProductRoutes(app, { adminGuard: requireAdminEmail });
+registerEventRoutes(app, { adminGuard: requireAdminEmail });
 registerAdminNotFound(app);
 registerMobileOrderActionRoutes(app);
 registerRequestRoutes(app, { adminGuard: requireAdminEmail });
