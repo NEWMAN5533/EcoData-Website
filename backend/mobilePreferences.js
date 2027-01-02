@@ -8,10 +8,12 @@ const SERVICES = [
   "advertise",
   "shop",
   "needsServices",
+  "events",
   "livescore",
   "ebooks",
   "rentz",
 ];
+
 
 const clean = (v) => [
   ...new Set(
