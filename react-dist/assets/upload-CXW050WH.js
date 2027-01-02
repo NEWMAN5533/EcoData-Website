@@ -1,0 +1,1 @@
+import{i as e}from"./index-8Y6iOE6x.js";async function t(t,n,r,i){let a=new FormData;i.forEach(e=>a.append(r,e));let o=await fetch(`${e}${t}`,{method:`POST`,headers:{Authorization:`Bearer ${n}`,"X-Client":`web`},body:a}),s=await o.json().catch(()=>null);if(!o.ok||s?.success===!1)throw Error(s?.message||`The upload failed. Please try again.`);return s}export{t};
